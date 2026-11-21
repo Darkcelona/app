@@ -1,7 +1,7 @@
 import { APP_VERSION, SYNC_MIN_INTERVAL_MS } from './config.js';
-import { safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes } from './utils.js';
+import { safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes, aplicarUnirse, aplicarSalir, puestoEnEspera } from './utils.js';
 import {
-  getEvents, setEvents, getUser, isAdmin, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
+  getEvents, setEvents, getUser, isAdmin, hasMe, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
 } from './store.js';
 import { filters, renderEvents, renderBares, renderHistorial, toggleAttendees, fillTypeSelect, renderNovedades, renderNovedadesAviso } from './render.js';
 import { asegurarVisto, entrarNovedades, salirNovedades } from './novedades.js';
@@ -192,15 +192,17 @@ function toggleGoing(id, joining) {
   const events = getEvents();
   const ev = events.find(e => e.id === id);
   if (!ev || !user) return;
-  if (joining && !hayHueco(ev, 1)) { showToast(plazoVencido(ev) ? t(REJECT_MSG.deadline) : t(REJECT_MSG.full), 'error'); return; }
-  setEvents(events.map(e => (e.id === id
-    ? { ...e, asistentes: joining ? addAttendee(e.asistentes, user) : removeAttendee(e.asistentes, user) }
-    : e)));
+  const aEspera = joining && !hayHueco(ev, 1);                 // completo, cerrado o fuera de plazo: entra en la lista de espera
+  const estabaEnEspera = !joining && hasMe(ev.espera);
+  const parcial = joining ? aplicarUnirse(ev, user) : aplicarSalir(ev, user);
+  setEvents(events.map(e => (e.id === id ? { ...e, ...parcial } : e)));
   (joining ? queueJoin : queueLeave)(ev);
   renderAll();
-  showToast(joining ? t('🤘 ¡Apuntado!') : t('Te has quitado del plan'));
+  showToast(joining
+    ? (aEspera ? t('⏳ Estás en la lista de espera (puesto {n})', { n: puestoEnEspera(parcial.espera, user) }) : t('🤘 ¡Apuntado!'))
+    : (estabaEnEspera ? t('Has salido de la lista de espera') : t('Te has quitado del plan')));
   scheduleFlush();
-  if (joining) celebrar();
+  if (joining && !aEspera) celebrar();
 }
 
 /** Bandera "me interesa": marcar o desmarcar (privado; aparece en mi Perfil). */
@@ -312,6 +314,7 @@ function openModal(id) {
   $('f-propone').value = ev ? ev.propone || '' : user?.nombre || '';
   $('f-previa').value = ev?.previa || '';
   $('f-asistentes').value = ev ? ev.asistentes || '' : user?.nombre || '';
+  $('f-espera').value = ev?.espera || '';
   refrescarPersonas();
   $('f-imagen').value = ev?.imagen || '';
   $('f-youtube').value = ev?.youtube || '';
@@ -323,10 +326,16 @@ function openModal(id) {
   $('f-plazo-on').checked = !!ev?.fechaLimite;
   $('f-plazo').value = ev?.fechaLimite || '';
   $('f-plazo-wrap').hidden = !ev?.fechaLimite;
+  refrescarEspera();
   previewImg(ev?.imagen || '', true);
   refrescarImagen();
   $('modal-overlay').classList.add('open');
   $('f-evento').focus();
+}
+
+/** El cuadro de la lista de espera solo sale si el plan tiene algo que la justifique (límite, plazo, completo) o ya hay gente en ella. */
+function refrescarEspera() {
+  $('grupo-espera').hidden = !($('f-limite-on').checked || $('f-plazo-on').checked || $('f-cerrado').checked || $('f-espera').value.trim());
 }
 
 function closeModal() {
@@ -362,6 +371,7 @@ function saveEvent() {
       propone: $('f-propone').value.trim(),
       previa: $('f-previa').value.trim(),
       asistentes: $('f-asistentes').value.trim(),
+      espera: $('f-espera').value.trim(),
       imagen: readUrlField('f-imagen', 'Imagen'),
       youtube: readUrlField('f-youtube', 'YouTube'),
       tickets: readUrlField('f-tickets', 'Entradas'),
@@ -549,6 +559,7 @@ $('access-form').addEventListener('submit', e => {
   enterWithCode(code);
 });
 initPersonas($('f-asistentes'), $('personas-caja'));
+['f-limite-on', 'f-plazo-on', 'f-cerrado'].forEach(id => $(id).addEventListener('change', refrescarEspera));
 $('f-plazo-on').addEventListener('change', e => { $('f-plazo-wrap').hidden = !e.target.checked; if (e.target.checked && !$('f-plazo').value) $('f-plazo').value = $('f-fecha').value; });
 $('f-limite-on').addEventListener('change', e => { $('f-limite-wrap').hidden = !e.target.checked; if (e.target.checked) $('f-limite').focus(); });
 $('f-imagen-archivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; subirImagenElegida(f); });

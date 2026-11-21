@@ -1,5 +1,5 @@
 import { MONTHS_ES, MONTHS_FULL, DAYS_ES, TYPE_ICONS, DEFAULT_TYPES, HISTORY_PAGE, TIPOS_CONCIERTO } from './config.js';
-import { escHtml, safeUrl, parseDate, getAttendees, today, normalizeName, namesOf, extractYtId, ytThumb, formatShortRange, mapsUrl, entradasDeTexto, personasEn, estaCompleto, hayHueco, acompanantes, plazoVencido } from './utils.js';
+import { escHtml, safeUrl, parseDate, getAttendees, today, normalizeName, namesOf, extractYtId, ytThumb, formatShortRange, mapsUrl, entradasDeTexto, personasEn, estaCompleto, hayHueco, acompanantes, plazoVencido, puestoEnEspera } from './utils.js';
 import { getEvents, getBares, getUser, hasMe, isAdmin } from './store.js';
 import { historyState } from './api.js';
 import { esNuevo, recientes, marcarVisto, sinVer } from './novedades.js';
@@ -93,9 +93,13 @@ export function eventCard(ev, d, todayStr) {
   const attendees = getAttendees(ev.asistentes);
   const personas = personasEn(ev.asistentes);
   const mine = hasMe(ev.asistentes);
+  const enEspera = !mine && hasMe(ev.espera);
+  const puesto = enEspera ? puestoEnEspera(ev.espera, getUser()) : 0;
+  const nEspera = personasEn(ev.espera);
   const upcoming = isUpcoming(ev, todayStr);
   const completo = estaCompleto(ev);
   const sinPlazo = plazoVencido(ev, todayStr);
+  const cerrado = upcoming && (completo || sinPlazo);                // se puede apuntar, pero a la lista de espera
   const icon = TYPE_ICONS[ev.tipo] || '🎸';
   const myNames = namesOf(getUser());
   const id = escHtml(ev.id);
@@ -129,23 +133,32 @@ export function eventCard(ev, d, todayStr) {
   const aforo = (ev.limite ? `<span class="limite-badge">👥 ${t('Límite {n}', { n: ev.limite })} · ${tp(personas, '{n} apuntado', '{n} apuntados')}</span>` : '')
     + (ev.fechaLimite ? (sinPlazo ? `<span class="venta-badge venta-agotado">${t('PLAZO CERRADO')}</span>` : `<span class="limite-badge">⏳ ${t('Apuntarse hasta el {fecha}', { fecha: fechaCorta(ev.fechaLimite) })}</span>`) : '')
     + (completo ? `<span class="venta-badge venta-agotado">${t('COMPLETO')}</span>` : '');
-  const badges = aforo + (nuevo ? `<span class="new-badge">✨ ${t('NUEVO')}</span>` : '') + estadoVenta + (ev.fecha === todayStr || (ev.fechaFin && ev.fecha <= todayStr && ev.fechaFin >= todayStr)
+  const badgeEspera = cerrado ? `<span class="venta-badge espera-badge">⏳ ${t('LISTA DE ESPERA')}${nEspera ? ' · ' + nEspera : ''}</span>` : '';
+  const badges = aforo + badgeEspera + (nuevo ? `<span class="new-badge">✨ ${t('NUEVO')}</span>` : '') + estadoVenta + (ev.fecha === todayStr || (ev.fechaFin && ev.fecha <= todayStr && ev.fechaFin >= todayStr)
     ? `<span class="upcoming-badge">${t('HOY')}</span>`
     : '');
 
   const joinBtn = !upcoming ? '' : mine
     ? `<button class="btn-join" data-action="leave" data-id="${id}">－ ${t('Quitarme')}</button><button class="btn-join btn-cal" data-action="calendar" data-id="${id}" title="${t('Añadir a mi calendario')}" aria-label="${t('Añadir a mi calendario')}">📅</button>`
-    : sinPlazo
-      ? `<button class="btn-join" disabled title="${t('Se acabó el plazo para apuntarse')}">🔒 ${t('Plazo cerrado')}</button>`
-    : completo
-      ? `<button class="btn-join" disabled title="${t('Ya no caben más')}">🔒 ${t('Completo')}</button>`
+    : enEspera
+      ? `<button class="btn-join btn-espera" data-action="leave" data-id="${id}">－ ${t('Salir de la lista de espera')}</button>`
+    : cerrado
+      ? `<button class="btn-join btn-espera" data-action="join" data-id="${id}">＋ ${t('Apuntarme a la lista de espera')}</button>`
       : `<button class="btn-join" data-action="join" data-id="${id}">＋ ${t('Apuntarme')}</button>`;
 
   // "Voy" y los acompañantes (+N) van pegados a la derecha, después de "Ver asistentes"
-  const derecha = upcoming && mine ? `<div class="foot-der"><span class="voy-tag">✓ ${t('Voy')}</span>${pasos(ev, id)}</div>` : '';
+  const derecha = upcoming && mine ? `<div class="foot-der"><span class="voy-tag">✓ ${t('Voy')}</span>${pasos(ev, id)}</div>`
+    : upcoming && enEspera ? `<div class="foot-der"><span class="espera-tag">⏳ ${t('puesto {n}', { n: puesto })}</span></div>` : '';
+  // Aviso bien visible: si el plan está completo (o fuera de plazo), apuntarse es entrar en la lista de espera
+  const aviso = !upcoming || mine ? ''
+    : enEspera ? `<div class="espera-aviso">⏳ ${t('Estás en la lista de espera (puesto {n}). Si se libera un hueco, entrarás.', { n: puesto })}</div>`
+    : cerrado ? `<div class="espera-aviso">⏳ ${sinPlazo ? t('Se acabó el plazo: si te apuntas, entras en la lista de espera.') : t('Completo: si te apuntas, entras en la lista de espera.')}</div>` : '';
+  const listaEspera = ev.espera && ev.espera.trim()
+    ? `<div class="espera-lista"><div class="espera-titulo">⏳ ${t('Lista de espera ({n})', { n: nEspera })}</div>${getAttendees(ev.espera).map((a, i) =>
+      `<span class="attendee-chip espera${myNames.includes(normalizeName(a)) ? ' omar' : ''}">${i + 1}. ${escHtml(a)}</span>`).join('')}</div>` : '';
 
   return `
-  <article class="event-card${mine ? ' omar-event' : ''}${nuevo ? ' is-new' : ''}" data-id="${id}">
+  <article class="event-card${mine ? ' omar-event' : ''}${nuevo ? ' is-new' : ''}${enEspera ? ' en-espera' : ''}" data-id="${id}">
     <div class="event-card-inner">
       ${imgHtml}
       <div class="event-content-col">
@@ -157,7 +170,7 @@ export function eventCard(ev, d, todayStr) {
             ${ev.previa ? `<div class="event-venue event-previa">🍺 ${t('Previa')}: ${escHtml(ev.previa)}</div>` : ''}
           </div>
           <div class="event-actions">
-            ${upcoming && !mine ? `<button class="btn-sm btn-flag${ev.interes ? ' on' : ''}" data-action="flag" data-id="${id}" title="${ev.interes ? t('Quitar la bandera') : t('Me interesa (no sé si ir)')}" aria-label="${t('Bandera: me interesa')}" aria-pressed="${ev.interes ? 'true' : 'false'}">${ev.interes ? '🚩' : '⚑'}</button>` : ''}
+            ${upcoming && !mine && !enEspera ? `<button class="btn-sm btn-flag${ev.interes ? ' on' : ''}" data-action="flag" data-id="${id}" title="${ev.interes ? t('Quitar la bandera') : t('Me interesa (no sé si ir)')}" aria-label="${t('Bandera: me interesa')}" aria-pressed="${ev.interes ? 'true' : 'false'}">${ev.interes ? '🚩' : '⚑'}</button>` : ''}
             <button class="btn-sm" data-action="edit" data-id="${id}" aria-label="${t('Editar evento')}">✏️</button>
             ${isAdmin() || ev.mio ? `<button class="btn-sm del" data-action="delete" data-id="${id}" aria-label="${t('Eliminar evento')}">🗑️</button>` : ''}
           </div>
@@ -166,10 +179,12 @@ export function eventCard(ev, d, todayStr) {
         <div class="event-body event-body-hidden">
           ${ev.propone ? `<div class="event-proposer"><img class="jaime-apunta" src="img/jaime/apunta.webp" alt="" aria-hidden="true" width="60" height="52"><span>${t('Propone')}: <strong>${escHtml(ev.propone)}</strong></span></div>` : ''}
           <div class="attendees-list">${chips}</div>
+          ${listaEspera}
         </div>
+        ${aviso}
         <div class="event-foot">
           ${joinBtn}
-          <button class="event-card-toggle" data-action="toggle" data-count="${personas}" aria-expanded="false">${t('Ver asistentes ({n}) ▾', { n: personas })}</button>
+          <button class="event-card-toggle" data-action="toggle" data-count="${personas}" data-espera="${nEspera}" aria-expanded="false">${textoVer(personas, nEspera)}</button>
           ${derecha}
         </div>
       </div>
@@ -247,11 +262,14 @@ export function renderNovedadesAviso() {
   try { if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch { /* noop */ }
 }
 
+/** "Ver asistentes (30) ▾", con la gente en espera si la hay. */
+const textoVer = (n, espera) => t('Ver asistentes ({n}) ▾', { n }) + (Number(espera) ? ' · ⏳ ' + espera : '');
+
 export function toggleAttendees(btn) {
   const body = btn.closest('.event-content-col').querySelector('.event-body');
   const hidden = body.classList.toggle('event-body-hidden');
   btn.setAttribute('aria-expanded', String(!hidden));
-  btn.textContent = hidden ? t('Ver asistentes ({n}) ▾', { n: btn.dataset.count }) : t('Ocultar ▴');
+  btn.textContent = hidden ? textoVer(btn.dataset.count, btn.dataset.espera) : t('Ocultar ▴');
 }
 
 // ── Bares ───────────────────────────────────────────────

@@ -5,7 +5,7 @@
 //  · Al leer, el Excel manda y encima se re-aplican los cambios aún pendientes, para que la pantalla no "salte".
 import { KEYS, SYNC_TIMEOUT_MS, HISTORY_PAGE } from './config.js';
 import { lsGet, lsSet, lsRemove, getCode, getApiUrl, setUser, setEvents, setBares, setCumples, setGrupos, getHistoryP1, setHistoryP1, setMyHistory } from './store.js';
-import { assignIds, eventKey, addAttendee, removeAttendee, setAcompanantes } from './utils.js';
+import { assignIds, eventKey, aplicarUnirse, aplicarSalir, setAcompanantes } from './utils.js';
 import { t } from './i18n.js';
 import { aBase64 } from './imagen.js';
 
@@ -50,7 +50,7 @@ const writeOutbox = list => (list.length ? lsSet(KEYS.outbox, JSON.stringify(lis
 export const pendingCount = () => readOutbox().length;
 
 const keyOf = ev => ({ fecha: ev.fecha, evento: ev.evento });
-const FIELDS = ['fecha', 'fechaFin', 'tipo', 'evento', 'sitio', 'propone', 'previa', 'asistentes', 'imagen', 'youtube', 'tickets', 'limite', 'cerrado', 'fechaLimite'];
+const FIELDS = ['fecha', 'fechaFin', 'tipo', 'evento', 'sitio', 'propone', 'previa', 'asistentes', 'imagen', 'youtube', 'tickets', 'limite', 'cerrado', 'fechaLimite', 'espera'];
 
 /** Campos que han cambiado entre dos versiones de un evento. */
 export function diffEvent(before, after) {
@@ -111,7 +111,7 @@ function overlay(list, box, user) {
     if (e.op === 'join' || e.op === 'leave') {
       const k = eventKey(e.match);
       out = out.map(ev => (eventKey(ev) === k && user
-        ? { ...ev, asistentes: e.op === 'join' ? addAttendee(ev.asistentes, user) : removeAttendee(ev.asistentes, user) }
+        ? { ...ev, ...(e.op === 'join' ? aplicarUnirse(ev, user) : aplicarSalir(ev, user)) }
         : ev));
       continue;
     }

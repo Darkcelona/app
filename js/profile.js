@@ -27,14 +27,16 @@ function sitioHtml(sitio) {
   return ' · ' + (maps ? `<a class="venue-link" href="${escHtml(maps)}" target="_blank" rel="noopener noreferrer" title="${t('Ver en Google Maps')}">${cuerpo}</a>` : cuerpo);
 }
 
-function planRow(ev, past, interes = false) {
+/** `marca`: false (voy) | true (bandera "me interesa") | 'espera' (estoy en la lista de espera). */
+function planRow(ev, past, marca = false) {
   const d = parseDate(ev.fecha);
   if (!d) return '';
+  const interes = marca === true, espera = marca === 'espera';
   return `
   <div class="plan-row${past ? ' past' : ''}">
     <div class="plan-date"><strong>${d.getDate()}</strong><span>${MONTHS_ES[d.getMonth()]}${past ? ' ' + String(d.getFullYear()).slice(2) : ''}</span></div>
     <div class="plan-main">
-      <div class="plan-title">${TYPE_ICONS[ev.tipo] || '🎸'} ${escHtml(ev.evento)}${interes ? ` <span class="flag-tag">🚩 ${t('Me interesa')}</span>` : ''}</div>
+      <div class="plan-title">${TYPE_ICONS[ev.tipo] || '🎸'} ${escHtml(ev.evento)}${interes ? ` <span class="flag-tag">🚩 ${t('Me interesa')}</span>` : ''}${espera ? ` <span class="flag-tag espera-tag-fila">⏳ ${t('Lista de espera')}</span>` : ''}</div>
       <div class="plan-sub">${escHtml(t(ev.tipo || ''))}${sitioHtml(ev.sitio)}</div>
       ${!past && ev.previa ? `<div class="plan-sub plan-previa">🍺 ${t('Previa')}: ${escHtml(ev.previa)}</div>` : ''}
       ${asistentesFila(ev, past)}
@@ -43,7 +45,8 @@ function planRow(ev, past, interes = false) {
       ${hayHueco(ev, 1) ? `<button class="btn-sm" data-action="join" data-id="${escHtml(ev.id)}">＋ ${t('Apuntarme')}</button>` : ''}
       <button class="btn-sm" data-action="flag" data-id="${escHtml(ev.id)}">${t('Quitar bandera')} 🚩</button>
     </div>` : ''}
-    ${past || interes || !ev.id ? '' : `<div class="plan-acciones">
+    ${espera && ev.id ? `<div class="plan-acciones"><button class="btn-sm" data-action="leave" data-id="${escHtml(ev.id)}">${t('Salir de la lista de espera')}</button></div>` : ''}
+    ${past || interes || espera || !ev.id ? '' : `<div class="plan-acciones">
       <button class="btn-sm" data-action="calendar" data-id="${escHtml(ev.id)}" title="${t('Añadir a mi calendario')}" aria-label="${t('Añadir a mi calendario')}">📅</button>
       <button class="btn-sm" data-action="leave" data-id="${escHtml(ev.id)}">${t('Quitarme')}</button>
     </div>`}
@@ -64,6 +67,7 @@ export function renderProfile(historyReady) {
   const todayStr = today();
   const next = getEvents().filter(e => isUpcoming(e, todayStr) && hasMe(e.asistentes)).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const filtro = profileState.filtro === 'bandera' && !getEvents().some(e => isUpcoming(e, todayStr) && e.interes && !hasMe(e.asistentes)) ? '' : profileState.filtro;   // si ya no queda ninguno con bandera, se quita el filtro
+  const enEsperaPlanes = getEvents().filter(e => isUpcoming(e, todayStr) && hasMe(e.espera) && !hasMe(e.asistentes));
   const interesados = getEvents().filter(e => isUpcoming(e, todayStr) && e.interes && !hasMe(e.asistentes));
   const past = myPastEvents();
   const thisYear = String(new Date().getFullYear());
@@ -90,7 +94,7 @@ export function renderProfile(historyReady) {
     </div>
 
     <div class="section-title">🗓️ ${t('Mis próximos planes')} <button class="event-count count-btn${filtro === 'voy' ? ' on' : ''}" data-action="perfil-filtro" data-f="voy" title="${t('Ver solo a los que voy')}" aria-pressed="${filtro === 'voy'}">${next.length}</button>${interesados.length ? ` <button class="event-count count-btn${filtro === 'bandera' ? ' on' : ''}" data-action="perfil-filtro" data-f="bandera" title="${t('Ver solo los que tienen bandera (me interesan, no sé si voy)')}" aria-pressed="${filtro === 'bandera'}">🚩 ${interesados.length}</button>` : ''}${filtro ? ` <button class="count-btn quitar-filtro" data-action="perfil-filtro" data-f="">${t('Ver todos')}</button>` : ''}</div>
-    ${next.length || interesados.length ? [...(filtro === 'bandera' ? [] : next).map(e => ({ e, i: false })), ...(filtro === 'voy' ? [] : interesados).map(e => ({ e, i: true }))].sort((a, b) => a.e.fecha.localeCompare(b.e.fecha)).map(({ e, i }) => planRow(e, false, i)).join('') : vacioHTML('triste', t('No estás apuntado a nada todavía. Ve a Quedadas y pulsa "Apuntarme".'), { pequeno: true, una: true })}
+    ${next.length || interesados.length || enEsperaPlanes.length ? [...(filtro === 'bandera' ? [] : next).map(e => ({ e, i: false })), ...(filtro === 'voy' ? [] : interesados).map(e => ({ e, i: true })), ...(filtro ? [] : enEsperaPlanes).map(e => ({ e, i: 'espera' }))].sort((a, b) => a.e.fecha.localeCompare(b.e.fecha)).map(({ e, i }) => planRow(e, false, i)).join('') : vacioHTML('triste', t('No estás apuntado a nada todavía. Ve a Quedadas y pulsa "Apuntarme".'), { pequeno: true, una: true })}
 
     <div class="section-title">📜 ${t('Mi historial')} <span class="event-count">${past.length}</span></div>
     ${years.length ? `<div class="year-chips">${years.map(y => `<span class="attendee-chip">${y}: <strong>${byYear[y]}</strong></span>`).join('')}</div>` : ''}

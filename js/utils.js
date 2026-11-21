@@ -342,3 +342,24 @@ export function setAcompanantes(text, user, n) {
   lines[i] = n > 0 ? `${base} + ${n}` : base;
   return lines.join('\n');
 }
+
+// ── Lista de espera ─────────────────────────────────────
+// Un plan completo, cerrado o fuera de plazo deja apuntarse, pero a una lista de espera aparte (ev.espera, igual que ev.asistentes).
+
+/** Me apunto: si hay hueco entro en asistentes; si no, entro en la lista de espera. */
+export function aplicarUnirse(ev, user) {
+  if (hayHueco(ev, 1)) return { asistentes: addAttendee(ev.asistentes, user), espera: removeAttendee(ev.espera, user) };
+  return { asistentes: ev.asistentes, espera: addAttendee(ev.espera, user) };
+}
+
+/** Me quito, esté en la lista que esté. */
+export function aplicarSalir(ev, user) {
+  return { asistentes: removeAttendee(ev.asistentes, user), espera: removeAttendee(ev.espera, user) };
+}
+
+/** Mi puesto en la lista de espera (1 = el primero), o 0 si no estoy. */
+export function puestoEnEspera(espera, user) {
+  const nombres = namesOf(user);
+  const i = getAttendees(espera).findIndex(a => nombres.includes(normalizeName(a)));
+  return i + 1;
+}

@@ -911,3 +911,18 @@
     border: 1px solid var(--border); background: rgba(20,20,20,.85); color: var(--text); font-size: 18px; cursor: pointer;
   }
   body.visor-abierto { overflow: hidden; }
+
+  /* ── LISTA DE ESPERA: se tiene que ver muy claro (ámbar) ── */
+  .btn-espera { background: rgba(230,126,34,.2); color: #ffb454; border-color: rgba(230,126,34,.5); }
+  .btn-espera:hover { background: rgba(230,126,34,.34); }
+  .espera-badge { color: #ffb454; border-color: #e67e22; background: rgba(230,126,34,.16); }
+  .espera-aviso {
+    padding: 10px 16px; border-top: 1px solid rgba(230,126,34,.45); background: rgba(230,126,34,.14);
+    color: #ffb454; font-weight: 700; font-size: 14px; line-height: 1.35;
+  }
+  .espera-tag { display: flex; align-items: center; padding: 0 12px; white-space: nowrap; color: #ffb454; font-weight: 700; font-size: 14px; background: rgba(230,126,34,.14); }
+  .event-card.en-espera { border-color: rgba(230,126,34,.7); box-shadow: 0 0 0 1px rgba(230,126,34,.5); }
+  .espera-lista { margin-top: 10px; padding-top: 8px; border-top: 1px dashed rgba(230,126,34,.5); }
+  .espera-titulo { color: #ffb454; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+  .attendee-chip.espera { border-style: dashed; border-color: rgba(230,126,34,.6); color: #ffcf99; }
+  .espera-tag-fila { border-color: #e67e22; color: #ffb454; }
