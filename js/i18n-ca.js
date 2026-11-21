@@ -38,6 +38,8 @@ export const CA = {
   "La imagen es demasiado grande": "La imatge és massa gran",
   "Sin conexión: no se puede subir la imagen ahora": "Sense connexió: ara no es pot pujar la imatge",
   "Espera a que termine de subirse la imagen": "Espera que acabi de pujar-se la imatge",
+  "Ver imagen completa": "Veure la imatge completa",
+  "Imagen ampliada": "Imatge ampliada",
   "Buscar eventos": "Cerca plans",
   "COMPLETO": "COMPLET",
   "Calendario": "Calendari",

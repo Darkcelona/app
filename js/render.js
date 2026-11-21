@@ -108,7 +108,7 @@ export function eventCard(ev, d, todayStr) {
     </div>`;
   const imgSrc = safeUrl(ev.imagen) || ytThumb(extractYtId(ev.youtube || ''));
   const imgHtml = imgSrc
-    ? `<div class="event-img-col"><img class="event-img" src="${escHtml(imgSrc)}" alt="${escHtml(ev.evento)}" loading="lazy" referrerpolicy="no-referrer"><div class="event-img-placeholder" hidden><span>${icon}</span></div>${dateHtml}</div>`
+    ? `<div class="event-img-col ampliable" data-action="imagen-ver" data-src="${escHtml(imgSrc)}" data-titulo="${escHtml(String(ev.evento).split(String.fromCharCode(10))[0])}" title="${t('Ver imagen completa')}"><img class="event-img" src="${escHtml(imgSrc)}" alt="${escHtml(ev.evento)}" loading="lazy" referrerpolicy="no-referrer"><div class="event-img-placeholder" hidden><span>${icon}</span></div>${dateHtml}</div>`
     : `<div class="event-img-col"><div class="event-img-placeholder"><span>${icon}</span></div>${dateHtml}</div>`;
 
   const yt = safeUrl(ev.youtube);

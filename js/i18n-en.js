@@ -38,6 +38,8 @@ export const EN = {
   "La imagen es demasiado grande": "The image is too big",
   "Sin conexión: no se puede subir la imagen ahora": "No connection: the image can't be uploaded right now",
   "Espera a que termine de subirse la imagen": "Wait for the image to finish uploading",
+  "Ver imagen completa": "View full image",
+  "Imagen ampliada": "Enlarged image",
   "Buscar eventos": "Search plans",
   "COMPLETO": "FULL",
   "Calendario": "Calendar",

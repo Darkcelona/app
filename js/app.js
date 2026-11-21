@@ -233,6 +233,22 @@ function cambiarAcompanantes(id, delta) {
   scheduleFlush();
 }
 
+// ── Imagen a pantalla completa ──────────────────────────
+function abrirVisor(src, titulo) {
+  if (!src) return;
+  const img = $('visor-img');
+  img.src = src;
+  img.alt = titulo || '';
+  $('visor-imagen').hidden = false;
+  document.body.classList.add('visor-abierto');
+}
+
+function cerrarVisor() {
+  $('visor-imagen').hidden = true;
+  $('visor-img').removeAttribute('src');
+  document.body.classList.remove('visor-abierto');
+}
+
 // ── Modal de evento ─────────────────────────────────────
 let editingId = null;
 let previewTimer;
@@ -467,6 +483,8 @@ const actions = {
   'join': el => toggleGoing(el.dataset.id, true),
   'leave': el => toggleGoing(el.dataset.id, false),
   'toggle': el => toggleAttendees(el),
+  'imagen-ver': el => abrirVisor(el.dataset.src, el.dataset.titulo),
+  'visor-cerrar': () => cerrarVisor(),
   'imagen-elegir': () => $('f-imagen-archivo').click(),
   'imagen-quitar': () => { $('f-imagen').value = ''; previewImg('', true); refrescarImagen(); },
   'flag': el => toggleInteres(el.dataset.id),
@@ -518,7 +536,8 @@ document.addEventListener('input', e => {
 
 $('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 $('cal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarCalendario(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); cerrarCalendario(); } });
+$('visor-imagen').addEventListener('click', cerrarVisor);       // tocar en cualquier sitio la cierra
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarVisor(); closeModal(); cerrarCalendario(); } });
 initListas(renderAll);
 $('lista-form').addEventListener('submit', e => { e.preventDefault(); guardarLista(); });
 $('event-form').addEventListener('submit', e => { e.preventDefault(); saveEvent(); });
