@@ -891,3 +891,8 @@
 
   /* ── SUBIR IMAGEN DEL PLAN ── */
   .imagen-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* ── TEXTOS LARGOS (un enlace en el título empujaba los botones fuera de la tarjeta, sobre todo en iOS) ── */
+  .event-main { min-width: 0; }
+  .event-actions { flex-shrink: 0; }
+  .event-title, .event-venue, .event-previa, .venue-link, .plan-title, .plan-sub, .attendee-chip { overflow-wrap: anywhere; word-break: break-word; }
