@@ -1,5 +1,5 @@
 import { APP_VERSION, SYNC_MIN_INTERVAL_MS } from './config.js';
-import { safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes, aplicarUnirse, aplicarSalir, puestoEnEspera } from './utils.js';
+import { escHtml, safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes, aplicarUnirse, aplicarSalir, puestoEnEspera } from './utils.js';
 import {
   getEvents, setEvents, getUser, isAdmin, hasMe, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
 } from './store.js';
@@ -19,6 +19,7 @@ import {
 import { $, showToast } from './ui.js';
 import { celebrar, mascotaHTML } from './mascota.js';
 import { reducirImagen } from './imagen.js';
+import { getAttendees } from './utils.js';
 import { t, tp, traducirDom, iniciarSelectores } from './i18n.js';
 
 console.info(`Darkcelona ${APP_VERSION}`);
@@ -194,6 +195,7 @@ function toggleGoing(id, joining) {
   if (!ev || !user) return;
   const aEspera = joining && !hayHueco(ev, 1);                 // completo, cerrado o fuera de plazo: entra en la lista de espera
   const estabaEnEspera = !joining && hasMe(ev.espera);
+  const avisarEspera = !joining && hasMe(ev.asistentes) && !!(ev.espera && ev.espera.trim());   // me salgo de un plan con lista de espera
   const parcial = joining ? aplicarUnirse(ev, user) : aplicarSalir(ev, user);
   setEvents(events.map(e => (e.id === id ? { ...e, ...parcial } : e)));
   (joining ? queueJoin : queueLeave)(ev);
@@ -203,6 +205,7 @@ function toggleGoing(id, joining) {
     : (estabaEnEspera ? t('Has salido de la lista de espera') : t('Te has quitado del plan')));
   scheduleFlush();
   if (joining && !aEspera) celebrar();
+  if (avisarEspera) avisoEspera(ev);
 }
 
 /** Bandera "me interesa": marcar o desmarcar (privado; aparece en mi Perfil). */
@@ -336,6 +339,15 @@ function openModal(id) {
 /** El cuadro de la lista de espera solo sale si el plan tiene algo que la justifique (límite, plazo, completo) o ya hay gente en ella. */
 function refrescarEspera() {
   $('grupo-espera').hidden = !($('f-limite-on').checked || $('f-plazo-on').checked || $('f-cerrado').checked || $('f-espera').value.trim());
+}
+
+/** Al salirte de un plan con lista de espera: nadie entra solo, así que hay que avisar a quien espera y al organizador. */
+function avisoEspera(ev) {
+  $('espera-mensaje').textContent = t('POR FAVOR, HABLA CON LOS DE LA LISTA DE ESPERA, EN ORDEN, PARA SABER QUIÉN COGERÁ TU POSICIÓN Y COMÉNTASELO AL OWNER DEL PLAN PARA QUE LO MODIFIQUE.');
+  const lista = getAttendees(ev.espera).map((a, i) => `<li>${escHtml(a)}</li>`).join('');
+  $('espera-nombres').innerHTML = `<div class="espera-titulo">⏳ ${t('Lista de espera, en orden:')}</div><ol>${lista}</ol>`
+    + (ev.propone ? `<div class="espera-propone">${t('Propone')}: <strong>${escHtml(ev.propone)}</strong></div>` : '');
+  $('espera-overlay').classList.add('open');
 }
 
 function closeModal() {
@@ -493,6 +505,7 @@ const actions = {
   'join': el => toggleGoing(el.dataset.id, true),
   'leave': el => toggleGoing(el.dataset.id, false),
   'toggle': el => toggleAttendees(el),
+  'espera-cerrar': () => $('espera-overlay').classList.remove('open'),
   'imagen-ver': el => abrirVisor(el.dataset.src, el.dataset.titulo),
   'visor-cerrar': () => cerrarVisor(),
   'imagen-elegir': () => $('f-imagen-archivo').click(),
@@ -547,7 +560,7 @@ document.addEventListener('input', e => {
 $('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 $('cal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarCalendario(); });
 $('visor-imagen').addEventListener('click', cerrarVisor);       // tocar en cualquier sitio la cierra
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarVisor(); closeModal(); cerrarCalendario(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
 initListas(renderAll);
 $('lista-form').addEventListener('submit', e => { e.preventDefault(); guardarLista(); });
 $('event-form').addEventListener('submit', e => { e.preventDefault(); saveEvent(); });

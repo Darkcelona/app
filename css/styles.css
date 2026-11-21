@@ -926,3 +926,9 @@
   .espera-titulo { color: #ffb454; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
   .attendee-chip.espera { border-style: dashed; border-color: rgba(230,126,34,.6); color: #ffcf99; }
   .espera-tag-fila { border-color: #e67e22; color: #ffb454; }
+
+  /* ── AVISO AL SALIRTE DE UN PLAN CON LISTA DE ESPERA ── */
+  .espera-mensaje { font-weight: 800; color: #ffb454; font-size: 16px; line-height: 1.45; margin: 4px 0 14px; letter-spacing: .2px; }
+  .espera-nombres ol { margin: 4px 0 8px 22px; padding: 0; }
+  .espera-nombres li { padding: 2px 0; font-weight: 600; }
+  .espera-propone { font-size: 13px; color: var(--muted); }

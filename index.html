@@ -167,6 +167,21 @@
   </div>
 </div>
 
+<!-- AVISO: me salgo de un plan que tiene lista de espera -->
+<div class="modal-overlay" id="espera-overlay">
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="espera-titulo">
+    <div class="modal-title">
+      <span id="espera-titulo">⏳ Lista de espera</span>
+      <button class="modal-close" data-action="espera-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <p class="espera-mensaje" id="espera-mensaje"></p>
+    <div class="espera-nombres" id="espera-nombres"></div>
+    <div class="form-actions">
+      <button class="btn-primary" data-action="espera-cerrar">Entendido</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modal-overlay">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title-text">
     <div class="modal-title">
@@ -210,7 +225,7 @@
       <div class="form-group full" id="grupo-espera" hidden>
         <label class="form-label" for="f-espera">Lista de espera (uno por línea)</label>
         <textarea class="form-input" id="f-espera"></textarea>
-        <div class="form-hint">Entran por orden cuando se libera un hueco.</div>
+        <div class="form-hint">Quien organiza el plan pasa a los apuntados, por orden, a quien le toque cuando se libere un hueco.</div>
       </div>
       <div class="form-group full aforo-grupo">
         <label class="check-line"><input type="checkbox" id="f-limite-on"> Tiene límite de asistentes</label>

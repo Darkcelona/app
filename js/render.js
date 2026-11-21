@@ -99,7 +99,7 @@ export function eventCard(ev, d, todayStr) {
   const upcoming = isUpcoming(ev, todayStr);
   const completo = estaCompleto(ev);
   const sinPlazo = plazoVencido(ev, todayStr);
-  const cerrado = upcoming && (completo || sinPlazo);                // se puede apuntar, pero a la lista de espera
+  const cerrado = upcoming && !hayHueco(ev, 1);                      // completo, fuera de plazo o con lista de espera: apuntarse es entrar en la lista de espera
   const icon = TYPE_ICONS[ev.tipo] || '🎸';
   const myNames = namesOf(getUser());
   const id = escHtml(ev.id);
@@ -151,8 +151,8 @@ export function eventCard(ev, d, todayStr) {
     : upcoming && enEspera ? `<div class="foot-der"><span class="espera-tag">⏳ ${t('puesto {n}', { n: puesto })}</span></div>` : '';
   // Aviso bien visible: si el plan está completo (o fuera de plazo), apuntarse es entrar en la lista de espera
   const aviso = !upcoming || mine ? ''
-    : enEspera ? `<div class="espera-aviso">⏳ ${t('Estás en la lista de espera (puesto {n}). Si se libera un hueco, entrarás.', { n: puesto })}</div>`
-    : cerrado ? `<div class="espera-aviso">⏳ ${sinPlazo ? t('Se acabó el plazo: si te apuntas, entras en la lista de espera.') : t('Completo: si te apuntas, entras en la lista de espera.')}</div>` : '';
+    : enEspera ? `<div class="espera-aviso">⏳ ${t('Estás en la lista de espera (puesto {n}). Si se libera un hueco, quien organiza el plan te apuntará.', { n: puesto })}</div>`
+    : cerrado ? `<div class="espera-aviso">⏳ ${sinPlazo ? t('Se acabó el plazo: si te apuntas, entras en la lista de espera.') : completo ? t('Completo: si te apuntas, entras en la lista de espera.') : t('Hay lista de espera: si te apuntas, entras al final de la lista.')}</div>` : '';
   const listaEspera = ev.espera && ev.espera.trim()
     ? `<div class="espera-lista"><div class="espera-titulo">⏳ ${t('Lista de espera ({n})', { n: nEspera })}</div>${getAttendees(ev.espera).map((a, i) =>
       `<span class="attendee-chip espera${myNames.includes(normalizeName(a)) ? ' omar' : ''}">${i + 1}. ${escHtml(a)}</span>`).join('')}</div>` : '';
