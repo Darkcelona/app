@@ -7,6 +7,7 @@ import { KEYS, SYNC_TIMEOUT_MS, HISTORY_PAGE } from './config.js';
 import { lsGet, lsSet, lsRemove, getCode, getApiUrl, setUser, setEvents, setBares, setCumples, setGrupos, getHistoryP1, setHistoryP1, setMyHistory } from './store.js';
 import { assignIds, eventKey, addAttendee, removeAttendee, setAcompanantes } from './utils.js';
 import { t } from './i18n.js';
+import { aBase64 } from './imagen.js';
 
 export class AuthError extends Error {}
 
@@ -202,6 +203,33 @@ export async function loadHistoryPage(reset = false, q = historyState.q) {
 export async function loadMyHistory() {
   const json = await post({ action: 'historico', mine: true });
   setMyHistory(assignIds(json.items || (json.data && json.data.historico) || []));   // el perfil vuelve a filtrar por nombre, así que también vale con un script antiguo
+}
+
+/** Sube una imagen ya reducida (JPEG) y devuelve su dirección pública. */
+export async function subirImagen(blob) {
+  const destino = getApiUrl().replace(/\/api\/?$/, '/imagenes');
+  if (destino === getApiUrl()) throw new Error(t('No se pudo subir la imagen'));     // servidor simulado de desarrollo: no hay almacenamiento
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
+  try {
+    const resp = await fetch(destino, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ code: getCode(), mime: blob.type || 'image/jpeg', datos: await aBase64(blob) }),
+      signal: ctrl.signal,
+      cache: 'no-store',
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (json.error === 'unauthorized') throw new AuthError('unauthorized');
+    if (json.error === 'too_big') throw new Error(t('La imagen es demasiado grande'));
+    if (!json.ok || !json.url) throw new Error(t('No se pudo subir la imagen'));
+    return json.url;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error(t('Tiempo de espera agotado'));
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // ── Cumpleaños y bares (cualquier miembro añade; edita/borra lo suyo) ──

@@ -888,3 +888,6 @@
   .event-card.past { opacity: 1; }
   .event-card.past .event-title { color: var(--text); }
   .event-card.past .event-venue.small { font-size: 14px; font-weight: 500; color: #ece8e0; line-height: 1.35; }
+
+  /* ── SUBIR IMAGEN DEL PLAN ── */
+  .imagen-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }

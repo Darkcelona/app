@@ -14,10 +14,11 @@ import { initListas, abrirLista, cerrarLista, guardarLista, borrarLista } from '
 import { loadAdmin, adminAction, adminCreate, setLogFilter } from './admin.js';
 import {
   AuthError, isConfigured, isLoggedIn, syncNow, loadHistoryPage, loadMyHistory, pendingCount,
-  queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent,
+  queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent, subirImagen,
 } from './api.js';
 import { $, showToast } from './ui.js';
 import { celebrar, mascotaHTML } from './mascota.js';
+import { reducirImagen } from './imagen.js';
 import { t, tp, traducirDom, iniciarSelectores } from './i18n.js';
 
 console.info(`Darkcelona ${APP_VERSION}`);
@@ -235,8 +236,39 @@ function cambiarAcompanantes(id, delta) {
 // ── Modal de evento ─────────────────────────────────────
 let editingId = null;
 let previewTimer;
+let subiendoImagen = false;
 
-function previewImg(url) {
+/** Estado de la imagen del plan: el botón de quitarla solo sale si hay una, y el texto de ayuda cambia mientras se sube. */
+function refrescarImagen(texto) {
+  $('btn-imagen-quitar').hidden = !$('f-imagen').value;
+  $('imagen-estado').textContent = texto || t('La imagen se reduce sola para que cargue rápido.');
+}
+
+/** Elegida una foto de la galería: se reduce en el dispositivo, se sube y su dirección queda guardada en el plan. */
+async function subirImagenElegida(archivo) {
+  if (!archivo) return;
+  if (!navigator.onLine) { showToast(t('Sin conexión: no se puede subir la imagen ahora'), 'error'); return; }
+  subiendoImagen = true;
+  refrescarImagen(t('Subiendo imagen…'));
+  const local = URL.createObjectURL(archivo);
+  previewImg(local, true);                                    // se ve al momento, mientras sube
+  try {
+    const url = await subirImagen(await reducirImagen(archivo));
+    $('f-imagen').value = url;
+    previewImg(url, true);
+    refrescarImagen(t('Imagen subida ✓'));
+  } catch (err) {
+    if (err instanceof AuthError) { subiendoImagen = false; return handleAuthLost(); }
+    previewImg($('f-imagen').value, true);
+    showToast(err.message === 'imagen' ? t('La imagen no es válida') : (err.message || t('No se pudo subir la imagen')), 'error');
+    refrescarImagen();
+  } finally {
+    subiendoImagen = false;
+    URL.revokeObjectURL(local);
+  }
+}
+
+function previewImg(url, ya = false) {
   clearTimeout(previewTimer);
   const wrap = $('img-preview-wrap'), img = $('img-preview');
   wrap.classList.remove('visible', 'error');
@@ -247,7 +279,7 @@ function previewImg(url) {
     img.onload = () => { wrap.classList.remove('error'); wrap.classList.add('visible'); };
     img.onerror = () => wrap.classList.add('visible', 'error');
     img.src = src;
-  }, 500);
+  }, ya ? 0 : 500);
 }
 
 function openModal(id) {
@@ -275,7 +307,8 @@ function openModal(id) {
   $('f-plazo-on').checked = !!ev?.fechaLimite;
   $('f-plazo').value = ev?.fechaLimite || '';
   $('f-plazo-wrap').hidden = !ev?.fechaLimite;
-  previewImg(ev?.imagen || '');
+  previewImg(ev?.imagen || '', true);
+  refrescarImagen();
   $('modal-overlay').classList.add('open');
   $('f-evento').focus();
 }
@@ -295,6 +328,7 @@ function readUrlField(id, label) {
 }
 
 function saveEvent() {
+  if (subiendoImagen) { showToast(t('Espera a que termine de subirse la imagen'), 'error'); return; }
   const fecha = $('f-fecha').value;
   const evento = $('f-evento').value.trim();
   if (!parseDate(fecha) || !evento) { showToast(t('Fecha y evento son obligatorios'), 'error'); return; }
@@ -433,6 +467,8 @@ const actions = {
   'join': el => toggleGoing(el.dataset.id, true),
   'leave': el => toggleGoing(el.dataset.id, false),
   'toggle': el => toggleAttendees(el),
+  'imagen-elegir': () => $('f-imagen-archivo').click(),
+  'imagen-quitar': () => { $('f-imagen').value = ''; previewImg('', true); refrescarImagen(); },
   'flag': el => toggleInteres(el.dataset.id),
   'plus-mas': el => cambiarAcompanantes(el.dataset.id, 1),
   'plus-menos': el => cambiarAcompanantes(el.dataset.id, -1),
@@ -496,7 +532,7 @@ $('access-form').addEventListener('submit', e => {
 initPersonas($('f-asistentes'), $('personas-caja'));
 $('f-plazo-on').addEventListener('change', e => { $('f-plazo-wrap').hidden = !e.target.checked; if (e.target.checked && !$('f-plazo').value) $('f-plazo').value = $('f-fecha').value; });
 $('f-limite-on').addEventListener('change', e => { $('f-limite-wrap').hidden = !e.target.checked; if (e.target.checked) $('f-limite').focus(); });
-$('f-imagen').addEventListener('input', e => previewImg(e.target.value.trim()));
+$('f-imagen-archivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; subirImagenElegida(f); });
 $('search-input').addEventListener('input', e => { filters.search = e.target.value; renderEvents(); });
 // La búsqueda del historial la hace el servidor; se espera a que la persona deje de escribir para no preguntar en cada tecla.
 let historySearchTimer;
