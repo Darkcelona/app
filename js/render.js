@@ -1,5 +1,5 @@
 import { MONTHS_ES, MONTHS_FULL, DAYS_ES, TYPE_ICONS, DEFAULT_TYPES, HISTORY_PAGE, TIPOS_CONCIERTO } from './config.js';
-import { escHtml, safeUrl, parseDate, getAttendees, today, normalizeName, namesOf, extractYtId, ytThumb, formatShortRange, mapsUrl, entradasDeTexto, personasEn, estaCompleto, hayHueco, acompanantes, plazoVencido, puestoEnEspera } from './utils.js';
+import { escHtml, safeUrl, parseDate, getAttendees, today, normalizeName, namesOf, extractYtId, ytThumb, formatShortRange, mapsUrl, esEnlace, entradasDeTexto, personasEn, estaCompleto, hayHueco, acompanantes, plazoVencido, puestoEnEspera } from './utils.js';
 import { getEvents, getBares, getUser, hasMe, isAdmin, isComite } from './store.js';
 import { historyState } from './api.js';
 import { esNuevo, recientes, marcarVisto, sinVer } from './novedades.js';
@@ -71,7 +71,7 @@ function lugar(icono, texto, extra = '') {
   const sitio = String(texto || '').trim();
   if (!sitio) return '';
   const maps = mapsUrl(sitio);
-  const cuerpo = `${icono} ${escHtml(sitio)}`;
+  const cuerpo = `${icono} ${esEnlace(sitio) ? t('Ver ubicación') : escHtml(sitio)}`;
   return `<div class="event-venue ${extra}">${maps ? `<a class="venue-link" href="${escHtml(maps)}" target="_blank" rel="noopener noreferrer" title="${t('Ver en Google Maps')}">${cuerpo}</a>` : cuerpo}</div>`;
 }
 

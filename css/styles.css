@@ -171,6 +171,11 @@
   .venue-link:hover { color: var(--text); }
   .event-previa { margin-top: 3px; color: var(--gold); white-space: pre-line; align-items: flex-start; }
   .event-actions { display: flex; gap: 6px; }
+  /* En el móvil los botones van encima del texto: al lado lo dejaban en una columna estrechísima y la tarjeta salía larguísima */
+  @media (max-width: 600px) {
+    .event-card:not(.dc-cartel):not(.past) .event-card-header { flex-direction: column-reverse; align-items: stretch; gap: 6px; }
+    .event-card:not(.dc-cartel):not(.past) .event-actions { justify-content: flex-end; }
+  }
   .btn-sm {
     background: none; border: 1px solid var(--border);
     color: var(--muted); border-radius: 6px;

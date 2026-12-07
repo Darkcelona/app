@@ -294,6 +294,7 @@ export const EN = {
   "Descartada": "Declined",
   "Motivo": "Reason",
   "Cuenta tu idea": "Tell us your idea",
+  "Ver ubicación": "View location",
   "No hay un criterio estricto, pero como orientación: un Evento Darkcelona es un plan al que se espera que vayan más de 20-25 personas, y/o que necesita recoger dinero por adelantado o una organización muy heavy.": "There is no strict rule, but as a guide: a Darkcelona event is a plan expected to draw more than 20-25 people, and/or one that needs money collected in advance or really heavy organising.",
   "💡 Propuesta enviada al comité": "💡 Proposal sent to the committee",
   "Sin conexión: inténtalo cuando vuelvas a tener red": "No connection: try again when you are back online",

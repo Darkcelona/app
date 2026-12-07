@@ -227,9 +227,13 @@ export function extraerCodigo(texto) {
   try { return decodeURIComponent(crudo); } catch { return crudo; }
 }
 
+/** ¿El texto es solo una dirección web? */
+export const esEnlace = texto => /^https?:\/\/[^\s<>"']+$/i.test(String(texto ?? '').trim());
+
 /** Enlace de Google Maps para un sitio. Solo cuenta la primera línea (las siguientes suelen ser horas o notas). */
 export function mapsUrl(sitio) {
   const lugar = String(sitio ?? '').split('\n')[0].trim();
+  if (esEnlace(lugar)) return lugar;   // ya es un enlace (share.google, maps.app…): se abre tal cual
   return lugar ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}` : '';
 }
 

@@ -1,5 +1,5 @@
 import { MONTHS_ES, TYPE_ICONS } from './config.js';
-import { escHtml, parseDate, today, getAttendees, mapsUrl, personasEn, hayHueco } from './utils.js';
+import { escHtml, parseDate, today, getAttendees, mapsUrl, esEnlace, personasEn, hayHueco } from './utils.js';
 import { getEvents, getMyHistory, getUser, hasMe, isAdmin, isComite } from './store.js';
 import { isUpcoming } from './render.js';
 import { preferenciaCalendario } from './calendario.js';
@@ -23,7 +23,7 @@ function sitioHtml(sitio) {
   const lugar = String(sitio || '').trim();
   if (!lugar) return '';
   const maps = mapsUrl(lugar);
-  const cuerpo = '📍 ' + escHtml(lugar);
+  const cuerpo = '📍 ' + (esEnlace(lugar) ? t('Ver ubicación') : escHtml(lugar));
   return ' · ' + (maps ? `<a class="venue-link" href="${escHtml(maps)}" target="_blank" rel="noopener noreferrer" title="${t('Ver en Google Maps')}">${cuerpo}</a>` : cuerpo);
 }
 

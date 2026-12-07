@@ -294,6 +294,7 @@ export const CA = {
   "Descartada": "Descartada",
   "Motivo": "Motiu",
   "Cuenta tu idea": "Explica la teva idea",
+  "Ver ubicación": "Veure ubicació",
   "No hay un criterio estricto, pero como orientación: un Evento Darkcelona es un plan al que se espera que vayan más de 20-25 personas, y/o que necesita recoger dinero por adelantado o una organización muy heavy.": "No hi ha un criteri estricte, però com a orientació: un Esdeveniment Darkcelona és un pla al qual s'espera que vagin més de 20-25 persones, i/o que necessita recollir diners per avançat o una organització molt heavy.",
   "💡 Propuesta enviada al comité": "💡 Proposta enviada al comitè",
   "Sin conexión: inténtalo cuando vuelvas a tener red": "Sense connexió: torna-ho a provar quan tinguis xarxa",
