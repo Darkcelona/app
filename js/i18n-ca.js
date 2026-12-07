@@ -71,6 +71,8 @@ export const CA = {
   "Cerrar sesión en este dispositivo": "Tanca la sessió en aquest dispositiu",
   "Cerveceo": "Birres",
   "Completo: ya no caben más (lista cerrada, sold out…)": "Complet: ja no n'hi caben més (llista tancada, sold out…)",
+  "🔕 No avisar al grupo": "🔕 No avisar el grup",
+  "El bot no anunciará este plan en Telegram. En la app se verá como cualquier otro.": "El bot no anunciarà aquest pla a Telegram. A l'app es veurà com qualsevol altre.",
   "Comprobando…": "Comprovant…",
   "Concierto": "Concert",
   "Conectando con el servidor… la primera vez puede tardar hasta un minuto": "Connectant amb el servidor… la primera vegada pot trigar fins a un minut",

@@ -71,6 +71,8 @@ export const EN = {
   "Cerrar sesión en este dispositivo": "Log out on this device",
   "Cerveceo": "Beers",
   "Completo: ya no caben más (lista cerrada, sold out…)": "Full: no more room (closed list, sold out…)",
+  "🔕 No avisar al grupo": "🔕 Don't notify the group",
+  "El bot no anunciará este plan en Telegram. En la app se verá como cualquier otro.": "The bot won't announce this plan on Telegram. In the app it will look like any other.",
   "Comprobando…": "Checking…",
   "Concierto": "Concert",
   "Conectando con el servidor… la primera vez puede tardar hasta un minuto": "Connecting to the server… the first time it can take up to a minute",

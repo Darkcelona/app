@@ -343,6 +343,8 @@ function openModal(id) {
   $('f-plazo').value = ev?.fechaLimite || '';
   $('f-plazo-wrap').hidden = !ev?.fechaLimite;
   refrescarEspera();
+  $('f-sin-aviso').checked = false;
+  $('grupo-sin-aviso').hidden = !!ev || !isAdmin();   // solo al crear: después el aviso ya habrá salido
   previewImg(ev?.imagen || '', true);
   refrescarImagen();
   $('modal-overlay').classList.add('open');
@@ -417,6 +419,7 @@ function saveEvent() {
   const previous = idx >= 0 ? events[idx] : undefined;
   if (previous && !Object.keys(diffEvent(previous, { ...previous, ...data })).length) { closeModal(); return; }   // sin cambios
   const saved = previous ? { ...previous, ...data } : { id: uid(), ...data, mio: true };   // lo que creo yo lo puedo borrar
+  if (!previous && isAdmin() && $('f-sin-aviso').checked) saved.sinAviso = true;
   if (previous) events[idx] = saved; else events.push(saved);
   setEvents(events);
   queueUpsert(saved, previous);
