@@ -126,6 +126,11 @@
     <div id="profile-view"></div>
   </section>
 
+  <!-- COMITÉ DE EVENTOS DARKCELONA -->
+  <section id="panel-comite" class="panel" role="tabpanel">
+    <div id="comite-view"></div>
+  </section>
+
   <!-- ADMIN -->
   <section id="panel-admin" class="panel" role="tabpanel">
     <div id="admin-view"></div>
@@ -265,6 +270,22 @@
     <div class="form-actions">
       <button class="btn-secondary" data-action="close-modal">Cancelar</button>
       <button class="btn-primary" data-action="save-event">🤘 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMITÉ: cobro, gasto o tarea -->
+<div class="modal-overlay" id="dc-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dc-form-title">
+    <div class="modal-title">
+      <span id="dc-form-title"></span>
+      <button class="modal-close" data-action="dc-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="dc-form" class="form-grid" novalidate></form>
+    <div class="form-actions">
+      <button class="btn-secondary btn-danger" id="dc-borrar" data-action="dc-borrar" hidden>Borrar</button>
+      <button class="btn-secondary" data-action="dc-cerrar">Cancelar</button>
+      <button class="btn-primary" data-action="dc-guardar">🤘 Guardar</button>
     </div>
   </div>
 </div>

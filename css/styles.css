@@ -932,3 +932,47 @@
   .espera-nombres ol { margin: 4px 0 8px 22px; padding: 0; }
   .espera-nombres li { padding: 2px 0; font-weight: 600; }
   .espera-propone { font-size: 13px; color: var(--muted); }
+
+  /* ── Comité de Eventos Darkcelona ── */
+  .dc-entrada { display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; cursor: pointer;
+    background: rgba(200,168,75,.12); border: 1px solid var(--gold); color: var(--gold); font: 700 16px 'Rajdhani', sans-serif; }
+  .dc-evento { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; margin-bottom: 10px; padding: 14px 16px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'Rajdhani', sans-serif; }
+  .dc-evento:hover { border-color: var(--red); }
+  .dc-evento-fecha { color: var(--gold); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+  .dc-evento-titulo { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+  .dc-evento-datos { font-size: 14px; color: #aaa; }
+  .dc-evento-datos em { color: #ff8a65; font-style: normal; font-weight: 700; }
+  .dc-barra { height: 8px; border-radius: 999px; background: var(--bg3); overflow: hidden; margin-top: 4px; }
+  .dc-barra div { height: 100%; background: #3fc08b; }
+  .dc-volver { margin-bottom: 12px; }
+  .dc-titulo { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
+  .dc-nota { color: #999; font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
+  .dc-aviso { margin: 8px 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #a0522d; background: rgba(230,126,34,.12); font-weight: 600; }
+  .dc-pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+  .filter-chip-dc { padding: 9px 4px; border-radius: 8px; cursor: pointer; border: 1px solid var(--border); background: var(--bg3); color: var(--muted); font: 700 14px 'Rajdhani', sans-serif; }
+  .filter-chip-dc.active { border-color: var(--red); color: var(--text); background: rgba(204,26,26,.18); }
+  .dc-precio { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .dc-precio .form-input { max-width: 130px; }
+  .dc-cifras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dc-cifras .stat-card { min-width: 0; }
+  .dc-cifras .stat-num { font-size: 20px; overflow-wrap: anywhere; }
+  .dc-mal { color: #ff6b6b; }
+  .dc-persona { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+  .dc-persona.hecha { opacity: .55; }
+  .dc-fila { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .dc-main { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; }
+  .dc-cuotas { color: var(--gold); font-weight: 700; }
+  .dc-importe { font-weight: 700; white-space: nowrap; }
+  .dc-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .dc-chip.ok { background: rgba(63,192,139,.18); color: #6fdcab; }
+  .dc-chip.falta { background: rgba(200,168,75,.18); color: var(--gold); }
+  .dc-chip.devolver { background: rgba(230,126,34,.2); color: #ff9d5c; white-space: normal; }
+  .dc-apunte { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #999; border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+  .dc-apunte > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .dc-apunte a { color: var(--gold); }
+  .dc-apunte-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .dc-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .dc-check { width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; border: 2px solid var(--muted); background: none; color: #6fdcab; cursor: pointer; font-size: 16px; }
+  .form-actions #dc-borrar { margin-right: auto; }
+  .form-actions #dc-borrar[hidden] { display: none; }

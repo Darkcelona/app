@@ -15,12 +15,12 @@ export const isConfigured = () => !!getApiUrl();
 export const isLoggedIn = () => !!getApiUrl() && !!getCode();
 
 // ── Llamada HTTP ────────────────────────────────────────
-async function post(body) {
+async function post(body, destino = getApiUrl()) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
   try {
     // text/plain evita el preflight CORS, que Apps Script no responde.
-    const resp = await fetch(getApiUrl(), {
+    const resp = await fetch(destino, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ code: getCode(), ...body }),
@@ -242,6 +242,13 @@ export async function itemOp(kind, op, { id = '', data = null } = {}) {
 export async function loadPersonas() {
   const json = await post({ action: 'personas' });
   return Array.isArray(json.personas) ? json.personas : [];
+}
+
+// ── Comité de "Eventos Darkcelona" (función aparte; sin cola: necesita conexión) ──
+export async function comiteCall(cmd, extra = {}) {
+  const destino = getApiUrl().replace(/\/api\/?$/, '/comite');
+  if (destino === getApiUrl()) throw new Error('Esta sección no está disponible aquí');
+  return post({ cmd, ...extra }, destino);
 }
 
 // ── Administración (solo rol admin) ─────────────────────

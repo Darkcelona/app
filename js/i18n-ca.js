@@ -276,4 +276,5 @@ export const CA = {
   "🤘 Evento añadido": "🤘 Pla afegit",
   "🤘 Guardar": "🤘 Desa",
   "🤘 ¡Apuntado!": "🤘 Apuntat!",
+  "Gestión de Eventos Darkcelona": "Gestió d'Esdeveniments Darkcelona",
 };

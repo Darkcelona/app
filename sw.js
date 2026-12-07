@@ -1,6 +1,6 @@
 // Cambia VERSION cuando modifiques la lista PRECACHE; los archivos propios se refrescan solos
 // (stale-while-revalidate) y la navegación es network-first, así que no quedan versiones viejas atascadas.
-const VERSION = 'p20261121171153';
+const VERSION = 'p20261207134916';
 const CACHE = `darkcelona-${VERSION}`;
 
 const PRECACHE = [
@@ -29,6 +29,9 @@ const PRECACHE = [
   './js/i18n-ca.js',
   './js/i18n-en.js',
   './js/admin.js',
+  './js/comite.js',
+  './js/comite-calc.js',
+  './js/imagen.js',
   './js/mascota.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

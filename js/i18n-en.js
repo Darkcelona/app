@@ -276,4 +276,5 @@ export const EN = {
   "🤘 Evento añadido": "🤘 Plan added",
   "🤘 Guardar": "🤘 Save",
   "🤘 ¡Apuntado!": "🤘 You're in!",
+  "Gestión de Eventos Darkcelona": "Manage Darkcelona events",
 };

@@ -1,6 +1,6 @@
 // Panel de administración (solo rol admin): personas y registro de actividad.
 import { escHtml } from './utils.js';
-import { admin } from './api.js';
+import { admin, comiteCall } from './api.js';
 import { $, showToast, copyText } from './ui.js';
 
 const state = { users: [], log: [], filter: '', reveal: null, loaded: false, error: '', entradas: '', entradasBusy: false };
@@ -12,6 +12,10 @@ export async function loadAdmin() {
   try {
     const [u, l] = await Promise.all([admin('users.list'), admin('log.list', { limit: 150 })]);
     state.users = u.users;
+    try {   // la marca del comité la lleva su propia función; si falla, el resto del panel funciona igual
+      const { miembros } = await comiteCall('miembros.lista');
+      state.users.forEach(x => { x.comite = miembros.some(m => (x.telegram ? m.telegram === x.telegram : m.nombre === x.nombre)); });
+    } catch { /* sin comité */ }
     state.log = l.log;
     state.error = '';
     state.loaded = true;
@@ -28,12 +32,13 @@ function userRow(u) {
   return `
   <div class="admin-row${u.estado === 'baja' ? ' off' : ''}">
     <div class="admin-main">
-      <div class="admin-name">${escHtml(u.nombre)}${u.rol === 'admin' ? ' <span class="role-badge">Admin</span>' : ''}</div>
+      <div class="admin-name">${escHtml(u.nombre)}${u.rol === 'admin' ? ' <span class="role-badge">Admin</span>' : ''}${u.comite ? ' <span class="role-badge">Comité</span>' : ''}</div>
       <div class="admin-sub">${ESTADO[u.estado]}${u.telegram ? ' · @' + escHtml(u.telegram) : ''}${u.ultimo ? ' · visto ' + escHtml(u.ultimo.slice(0, 10)) : ' · sin entrar aún'}${u.alias.length ? ' · alias: ' + escHtml(u.alias.join(', ')) : ''}</div>
     </div>
     <div class="admin-btns">
       <button class="btn-sm" data-action="admin-role" ${ref} data-rol="${u.rol === 'admin' ? 'usuario' : 'admin'}" title="${u.rol === 'admin' ? 'Pasa a ser un usuario normal: ya no podrá borrar eventos ni ver este panel' : 'Podrá borrar eventos, gestionar personas y ver el registro'}">${u.rol === 'admin' ? 'Quitar admin' : '👑 Hacer admin'}</button>
       <button class="btn-sm" data-action="admin-rename" ${ref} data-alias="${escHtml(u.alias.join(', '))}" title="Cambiar el nombre o los alias">✏️ Nombre / alias</button>
+      ${u.estado === 'activo' ? `<button class="btn-sm" data-action="admin-comite" ${ref} data-comite="${u.comite ? '0' : '1'}" title="Comité de Eventos Darkcelona: ve y gestiona cobros, gastos y tareas">${u.comite ? 'Quitar del comité' : '🤘 Meter en el comité'}</button>` : ''}
       ${u.estado === 'activo'
         ? `<button class="btn-sm" data-action="admin-rotate" ${ref} title="Cierra TODOS sus dispositivos y genera un único enlace nuevo">🔑 Enlace nuevo</button>
            <button class="btn-sm del" data-action="admin-revoke" ${ref}>Dar de baja</button>`
@@ -135,6 +140,15 @@ export async function adminAction(action, el) {
       const alias = prompt('Otros nombres con los que ya aparece en el Excel, separados por comas (opcional):', el.dataset.alias || '');
       if (alias === null) return true;
       if (await run(() => admin('users.upsert', { user: { ref: ref(el), nombre: nombre.trim(), alias } }), '✓ Guardado')) await loadAdmin();
+      return true;
+    }
+    case 'admin-comite': {
+      const entra = el.dataset.comite === '1';
+      const aviso = entra
+        ? `¿Meter a ${el.dataset.nombre} en el comité? Verá y podrá cambiar cobros, gastos, tareas y recibos de los Eventos Darkcelona.`
+        : `¿Quitar a ${el.dataset.nombre} del comité? Dejará de ver esa sección.`;
+      if (!confirm(aviso)) return true;
+      if (await run(() => comiteCall('miembros.poner', { ...ref(el), comite: entra }), entra ? '🤘 Ya es del comité' : 'Fuera del comité')) await loadAdmin();
       return true;
     }
     case 'admin-revoke': {

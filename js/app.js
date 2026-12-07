@@ -1,4 +1,4 @@
-import { APP_VERSION, SYNC_MIN_INTERVAL_MS } from './config.js';
+import { APP_VERSION, SYNC_MIN_INTERVAL_MS, KEYS } from './config.js';
 import { escHtml, safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes, aplicarUnirse, aplicarSalir, puestoEnEspera } from './utils.js';
 import {
   getEvents, setEvents, getUser, isAdmin, hasMe, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
@@ -12,9 +12,10 @@ import { renderCumples, renderCumpleBanner, ocultarAvisoHoy } from './cumples.js
 import { renderGrupos } from './grupos.js';
 import { initListas, abrirLista, cerrarLista, guardarLista, borrarLista } from './listas.js';
 import { loadAdmin, adminAction, adminCreate, setLogFilter } from './admin.js';
+import { initComite, loadComite, resetComite, comiteAction, cerrarFormulario as cerrarComite } from './comite.js';
 import {
   AuthError, isConfigured, isLoggedIn, syncNow, loadHistoryPage, loadMyHistory, pendingCount,
-  queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent, subirImagen,
+  queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent, subirImagen, comiteCall,
 } from './api.js';
 import { $, showToast } from './ui.js';
 import { celebrar, mascotaHTML } from './mascota.js';
@@ -58,6 +59,7 @@ function logout(msg) {
   clearSession();
   profileState.pastLimit = 30;
   profileState.filtro = '';
+  resetComite();
   renderAll();
   applyUserUI();
   selectTab('quedadas');
@@ -78,7 +80,7 @@ function selectTab(name) {
   });
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
   actualizarFab();
-  $('user-chip').classList.toggle('active', name === 'perfil');   // Perfil y Admin ya no están en la barra: se marcan arriba a la derecha
+  $('user-chip').classList.toggle('active', name === 'perfil' || name === 'comite');   // Perfil y Admin ya no están en la barra: se marcan arriba a la derecha
   $('admin-chip').classList.toggle('active', name === 'admin');
   if (name === 'quedadas') { filters.type = 'all'; filters.search = ''; $('search-input').value = ''; renderEvents(); }   // volver a Quedadas (pestaña o logo) siempre con el filtro en Todos
   if (name === 'novedades') { renderNovedades(); renderNovedadesAviso(); }
@@ -86,8 +88,9 @@ function selectTab(name) {
   if (name === 'cumples') renderCumples();
   if (name === 'grupos') renderGrupos();
   if (name === 'historial') { renderHistorial(); ensureHistory(); }
-  if (name === 'perfil') { renderProfile(false); ensureMyHistory(); }
+  if (name === 'perfil') { renderProfile(false); ensureMyHistory(); ensureComite(); }
   if (name === 'admin') loadAdmin();
+  if (name === 'comite') loadComite();
 }
 
 /** Historial: la primera página, guardada de la vez anterior, se ve al instante; luego se pide la actual. */
@@ -101,6 +104,16 @@ async function ensureHistory() {
 async function ensureMyHistory() {
   if (!isLoggedIn()) return;
   try { await loadMyHistory(); } catch (err) { if (err instanceof AuthError) return handleAuthLost(); }
+  if (currentTab === 'perfil') renderProfile(true);
+}
+
+/** ¿Soy del comité de Eventos Darkcelona? Se pregunta al abrir el perfil y se recuerda para la próxima vez. */
+async function ensureComite() {
+  if (!isLoggedIn()) return;
+  let soy;
+  try { soy = (await comiteCall('soy')).comite ? '1' : ''; } catch { return; }   // sin red: se queda lo último que se supo
+  if (soy === (lsGet(KEYS.comite) || '') || !getUser()) return;
+  lsSet(KEYS.comite, soy);
   if (currentTab === 'perfil') renderProfile(true);
 }
 
@@ -517,6 +530,7 @@ const actions = {
   'search-clear': el => { const inp = el.parentNode.querySelector('input'); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); },   // la crucecita propia: iOS no enseña la suya con el campo personalizado
   'goto-profile': () => selectTab('perfil'),
   'goto-admin': () => selectTab('admin'),
+  'goto-comite': () => { selectTab('comite'); window.scrollTo({ top: 0 }); },
   'goto-novedades': () => selectTab('novedades'),
   'goto-quedadas': () => { selectTab('quedadas'); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   'calendar': el => abrirCalendario(el.dataset.id),
@@ -543,6 +557,7 @@ document.addEventListener('click', e => {
     const name = actionEl.dataset.action;
     if (actions[name]) { actions[name](actionEl); return; }
     if (name.startsWith('admin-')) { adminAction(name, actionEl); return; }
+    if (name.startsWith('dc-')) { comiteAction(name, actionEl); return; }
   }
   const tab = e.target.closest('.nav-tab');
   if (tab) { selectTab(tab.dataset.tab); return; }
@@ -560,8 +575,9 @@ document.addEventListener('input', e => {
 $('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 $('cal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarCalendario(); });
 $('visor-imagen').addEventListener('click', cerrarVisor);       // tocar en cualquier sitio la cierra
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('visor-imagen').hidden) return cerrarVisor(); cerrarComite(); $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
 initListas(renderAll);
+initComite({ alPerderAcceso: handleAuthLost, verImagen: abrirVisor });
 $('lista-form').addEventListener('submit', e => { e.preventDefault(); guardarLista(); });
 $('event-form').addEventListener('submit', e => { e.preventDefault(); saveEvent(); });
 $('access-form').addEventListener('submit', e => {
