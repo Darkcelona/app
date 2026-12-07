@@ -148,7 +148,10 @@ export async function adminAction(action, el) {
         ? `¿Meter a ${el.dataset.nombre} en el comité? Verá y podrá cambiar cobros, gastos, tareas y recibos de los Eventos Darkcelona.`
         : `¿Quitar a ${el.dataset.nombre} del comité? Dejará de ver esa sección.`;
       if (!confirm(aviso)) return true;
-      if (await run(() => comiteCall('miembros.poner', { ...ref(el), comite: entra }), entra ? '🤘 Ya es del comité' : 'Fuera del comité')) await loadAdmin();
+      if (await run(() => comiteCall('miembros.poner', { ...ref(el), comite: entra }), entra ? '🤘 Ya es del comité' : 'Fuera del comité')) {
+        await loadAdmin();
+        document.querySelector('[data-action="sync"]')?.click();     // por si soy yo: que aparezca o desaparezca lo del comité
+      }
       return true;
     }
     case 'admin-revoke': {

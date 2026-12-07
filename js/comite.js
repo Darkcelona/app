@@ -11,10 +11,14 @@ const state = { datos: null, abierto: null, pestana: 'resumen', error: '', carga
 let escrituras = 0;     // para descartar un refresco que llegue después de haber guardado algo
 let alPerderAcceso = () => {};
 let verImagen = () => {};
+let alAceptar = () => {};
+let alResolver = () => {};
 
 export function initComite(opciones) {
   alPerderAcceso = opciones.alPerderAcceso;
   verImagen = opciones.verImagen;
+  alAceptar = opciones.alAceptar;
+  alResolver = opciones.alResolver;
   $('dc-form').addEventListener('submit', e => { e.preventDefault(); guardarFormulario(); });
   $('dc-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarFormulario(); });
   $('dc-form').addEventListener('change', e => { if (e.target.id === 'dc-foto') subirFoto(e.target); });
@@ -105,12 +109,47 @@ function tarjeta(ev) {
   </button>`;
 }
 
+const propuestas = () => state.datos.propuestas || [];
+
+function filaPropuesta(p) {
+  const datos = [p.cuando && '📅 ' + p.cuando, p.sitio && '📍 ' + p.sitio, p.precio && '💶 ' + p.precio].filter(Boolean).map(escHtml).join(' · ');
+  return `
+  <div class="dc-propuesta">
+    <div class="dc-main"><strong>${escHtml(p.idea)}</strong></div>
+    <div class="dc-nota">Propone ${escHtml(p.nombre)} · ${escHtml(fechaTxt(p.fecha))}</div>
+    ${datos ? `<div class="dc-nota">${datos}</div>` : ''}
+    <div class="dc-propuesta-btns">
+      <button class="btn-primary" data-action="dc-aceptar" data-id="${escHtml(p.id)}">🤘 Aceptar</button>
+      <button class="btn-secondary" data-action="dc-descartar" data-id="${escHtml(p.id)}">Descartar</button>
+    </div>
+  </div>`;
+}
+
+function vistaPropuestas() {
+  const pendientes = propuestas().filter(p => p.estado === 'pendiente'), resueltas = propuestas().filter(p => p.estado !== 'pendiente');
+  return `
+    ${pendientes.length ? `<div class="section-title section-title-first">🔔 Propuestas por resolver <span class="event-count">${pendientes.length}</span></div>${pendientes.map(filaPropuesta).join('')}` : ''}
+    ${resueltas.length ? `<details class="dc-resueltas"><summary>Propuestas ya resueltas (${resueltas.length})</summary>${resueltas.map(p => `<div class="dc-nota">${p.estado === 'aceptada' ? '🤘' : '✖'} <strong>${escHtml(p.idea)}</strong> · de ${escHtml(p.nombre)} · ${p.estado} por ${escHtml(p.resueltaPor)}${p.motivo ? ' · ' + escHtml(p.motivo) : ''}</div>`).join('')}</details>` : ''}`;
+}
+
+function formDescarte(p) {
+  abrirFormulario({
+    tipo: 'descarte', existe: false, recibo: '', base: { id: p.id },
+    titulo: '✖ Descartar propuesta',
+    campos() {
+      return `<div class="form-group full"><div class="dc-nota">${escHtml(p.idea)}</div></div>`
+        + campo('Motivo (lo verá quien la propuso) *', '<textarea class="form-input" name="motivo" maxlength="500" required></textarea>');
+    },
+  });
+}
+
 function vistaLista() {
   const hoy = today();
   const proximos = state.datos.eventos.filter(e => !e.archivado && e.fecha >= hoy);
   const pasados = state.datos.eventos.filter(e => !proximos.includes(e)).reverse();
   return `
-    <div class="section-title section-title-first">🤘 Eventos Darkcelona <span class="event-count">${proximos.length}</span></div>
+    ${vistaPropuestas()}
+    <div class="section-title">🤘 Eventos Darkcelona <span class="event-count">${proximos.length}</span></div>
     ${proximos.map(tarjeta).join('') || vacio('No hay ninguno por venir. Los planes de tipo "Eventos Darkcelona" aparecen aquí solos.')}
     ${pasados.length ? `<div class="section-title">📜 Pasados <span class="event-count">${pasados.length}</span></div>${pasados.map(tarjeta).join('')}` : ''}`;
 }
@@ -356,6 +395,11 @@ async function guardarFormulario() {
   if (!f) return;
   if (f.subiendo) { showToast('Espera a que termine de subirse la foto', 'error'); return; }
   const data = { ...f.base, ...Object.fromEntries(new FormData($('dc-form'))), recibo: f.recibo };
+  if (f.tipo === 'descarte') {
+    if (!data.motivo.trim()) { showToast('Escribe el motivo', 'error'); return; }
+    if (await enviar('propuesta.resolver', { id: data.id, aceptada: false, motivo: data.motivo }, 'Propuesta descartada')) { cerrarFormulario(); alResolver(); }
+    return;
+  }
   if (f.tipo !== 'tarea') {
     const n = Number(data.importe);
     if (!(n > 0)) { showToast('Pon un importe mayor que cero', 'error'); return; }
@@ -402,6 +446,8 @@ export async function comiteAction(action, el) {
   const id = el.dataset.id;
   switch (action) {
     case 'dc-recargar': return loadComite();
+    case 'dc-aceptar': { const p = propuestas().find(x => x.id === id); if (p) alAceptar(p); return; }
+    case 'dc-descartar': { const p = propuestas().find(x => x.id === id); if (p) formDescarte(p); return; }
     case 'dc-abrir': state.abierto = id; state.pestana = 'resumen'; state.historial = null; render(); window.scrollTo({ top: 0 }); return;
     case 'dc-volver': state.abierto = null; render(); return;
     case 'dc-pestana': state.pestana = el.dataset.p; render(); return;

@@ -64,6 +64,10 @@
 
 <main>
 
+  <button id="propuestas-banner" class="propuestas-banner" data-action="goto-comite" hidden>
+    <span id="propuestas-texto"></span><span class="propuestas-banner-go">Verlas →</span>
+  </button>
+
   <!-- QUEDADAS -->
   <section id="panel-quedadas" class="panel active" role="tabpanel">
     <div id="cumple-banner" class="cumple-banner" hidden></div>
@@ -275,6 +279,41 @@
       <button class="btn-secondary" data-action="close-modal">Cancelar</button>
       <button class="btn-primary" data-action="save-event">🤘 Guardar</button>
     </div>
+  </div>
+</div>
+
+<!-- PROPUESTA de Evento Darkcelona -->
+<div class="modal-overlay" id="prop-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="prop-title">
+    <div class="modal-title">
+      <span id="prop-title">💡 Propón un Evento Darkcelona</span>
+      <button class="modal-close" data-action="prop-cerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="prop-form" class="form-grid" novalidate>
+      <p class="prop-criterio full">No hay un criterio estricto, pero como orientación: un Evento Darkcelona es un plan al que se espera que vayan más de 20-25 personas, y/o que necesita recoger dinero por adelantado o una organización muy heavy.</p>
+      <div class="form-group full">
+        <label class="form-label" for="p-idea">Tu idea *</label>
+        <textarea class="form-input" id="p-idea" name="idea" maxlength="600" required></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="p-cuando">¿Cuándo, más o menos?</label>
+        <input class="form-input" id="p-cuando" name="cuando" maxlength="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="p-precio">Precio estimado</label>
+        <input class="form-input" id="p-precio" name="precio" maxlength="80">
+      </div>
+      <div class="form-group full">
+        <label class="form-label" for="p-sitio">¿Dónde?</label>
+        <input class="form-input" id="p-sitio" name="sitio" maxlength="200">
+        <div class="form-hint">La propuesta le llega al comité. Aquí verás lo que decidan.</div>
+      </div>
+    </form>
+    <div class="form-actions">
+      <button class="btn-secondary" data-action="prop-cerrar">Cancelar</button>
+      <button class="btn-primary" data-action="prop-enviar">💡 Enviar propuesta</button>
+    </div>
+    <div id="prop-mias"></div>
   </div>
 </div>
 

@@ -30,6 +30,7 @@ let user = lsGetJson(KEYS.user, null);
 export const getUser = () => user;
 export function setUser(u) { user = u; lsSet(KEYS.user, JSON.stringify(u)); }
 export const isAdmin = () => !!user && user.rol === 'admin';
+export const isComite = () => !!user && !!user.comite;   // comité de Eventos Darkcelona
 
 /** Cerrar sesión: borra el código y toda la información guardada en este dispositivo. */
 export function clearSession() {

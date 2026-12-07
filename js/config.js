@@ -20,7 +20,6 @@ export const KEYS = {
   code: 'darkcelona-code',
   user: 'darkcelona-user',
   outbox: 'darkcelona-outbox',
-  comite: 'darkcelona-comite',     // '1' si soy del comité de Eventos Darkcelona (para enseñar la entrada en el perfil)
   apiUrl: 'darkcelona-api-url',   // solo desarrollo (localhost): API simulada
 };
 

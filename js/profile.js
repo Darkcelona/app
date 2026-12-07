@@ -1,6 +1,6 @@
-import { MONTHS_ES, TYPE_ICONS, KEYS } from './config.js';
+import { MONTHS_ES, TYPE_ICONS } from './config.js';
 import { escHtml, parseDate, today, getAttendees, mapsUrl, personasEn, hayHueco } from './utils.js';
-import { getEvents, getMyHistory, getUser, hasMe, isAdmin, lsGet } from './store.js';
+import { getEvents, getMyHistory, getUser, hasMe, isAdmin, isComite } from './store.js';
 import { isUpcoming } from './render.js';
 import { preferenciaCalendario } from './calendario.js';
 import { vacioHTML } from './mascota.js';
@@ -87,7 +87,7 @@ export function renderProfile(historyReady) {
       </div>
     </div>
 
-    ${lsGet(KEYS.comite) === '1' ? `<button type="button" class="dc-entrada" data-action="goto-comite">🤘 ${t('Gestión de Eventos Darkcelona')} <span aria-hidden="true">→</span></button>` : ''}
+    ${isComite() ? `<button type="button" class="dc-entrada" data-action="goto-comite">🤘 ${t('Gestión de Eventos Darkcelona')} <span aria-hidden="true">→</span></button>` : `<button type="button" class="btn-proponer" data-action="proponer">${t('💡 Propón un Evento Darkcelona')}</button>`}
 
     <div class="stats-row plano">
       <div class="stat-card"><div class="stat-num gold">${next.length}</div><div class="stat-label">${t('Próximos planes')}</div></div>

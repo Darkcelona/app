@@ -978,3 +978,41 @@
   .dc-check { width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; border: 2px solid var(--muted); background: none; color: #6fdcab; cursor: pointer; font-size: 16px; }
   .form-actions #dc-borrar { margin-right: auto; }
   .form-actions #dc-borrar[hidden] { display: none; }
+
+  /* ── Eventos Darkcelona: tarjeta tipo cartel de concierto ── */
+  .event-card.dc-cartel, .event-card.dc-cartel:hover { background: #000; border: 4px double var(--gold); margin: 14px 0; text-align: center; }
+  .event-card.dc-cartel.is-new { box-shadow: 0 0 0 2px var(--red), 0 0 18px rgba(204,26,26,.45); }
+  .dc-cartel-cab { padding: 14px 16px 8px; }
+  .dc-cartel-cab img { display: block; width: 200px; max-width: 60%; height: auto; margin: 0 auto; }
+  .dc-cartel-presenta { color: var(--gold); font-size: 13px; font-weight: 700; letter-spacing: 6px; text-transform: uppercase; margin-top: 2px; }
+  .dc-cartel .event-card-inner { flex-direction: column; min-height: 0; }
+  .dc-cartel .event-img-col { width: 100%; min-width: 0; border: none; }
+  .dc-cartel.sin-imagen .event-img-col, .dc-cartel .event-img-col .event-date-block, .dc-cartel .event-type-badge { display: none; }
+  .dc-cartel .event-img { height: auto; max-height: 340px; object-fit: contain; min-height: 0; }
+  .dc-cartel .event-card-header { flex-direction: column; align-items: stretch; gap: 8px; }
+  .dc-cartel .event-title { font-size: 25px; text-transform: uppercase; letter-spacing: 1px; margin: 2px 0 6px; }
+  .dc-cartel-fecha strong { display: block; color: var(--gold); font-size: 38px; line-height: 1.1; text-transform: uppercase; }
+  .dc-cartel-fecha span { display: block; color: #aaa; font-size: 14px; margin-bottom: 8px; }
+  .dc-cartel .event-venue { justify-content: center; }
+  .dc-cartel .event-actions { justify-content: center; }
+  .dc-cartel .event-media-btns, .dc-cartel .event-foot { justify-content: center; }
+  .dc-cartel .event-body { text-align: left; }
+
+  /* En el cartel, bandera, editar y borrar van pequeños en una esquina */
+  .dc-cartel .event-actions { position: absolute; top: 8px; right: 8px; flex-direction: column; gap: 4px; }
+  .dc-cartel .event-actions .btn-sm { padding: 3px 6px; font-size: 12px; background: rgba(0,0,0,.6); }
+
+  /* ── Propuestas de Eventos Darkcelona ── */
+  .propuestas-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 14px; padding: 16px;
+    border-radius: 12px; border: 3px double var(--gold); background: var(--red); color: #fff; font-family: 'Rajdhani', sans-serif; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer;
+    animation: pulso 2s ease-in-out infinite; }
+  .propuestas-banner[hidden] { display: none; }
+  .propuestas-banner-go { white-space: nowrap; color: #ffe9a8; }
+  #user-chip { position: relative; }
+  .chip-badge { position: absolute; top: -7px; right: -5px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: var(--red); border: 2px solid var(--gold); color: #fff; font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; }
+  .btn-proponer { display: block; width: 100%; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; border: 1px dashed var(--gold); background: none; color: var(--gold); font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .prop-criterio { grid-column: 1 / -1; margin: 0; padding: 10px 12px; border-left: 3px solid var(--gold); background: rgba(255,255,255,.04); font-size: 14px; line-height: 1.4; }
+  .dc-propuesta { background: var(--card); border: 2px solid var(--gold); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+  .dc-propuesta-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .dc-resueltas { margin: 8px 0 14px; color: #999; }
+  .dc-resueltas summary { cursor: pointer; font-weight: 700; }

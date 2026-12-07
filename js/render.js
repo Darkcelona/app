@@ -1,6 +1,6 @@
 import { MONTHS_ES, MONTHS_FULL, DAYS_ES, TYPE_ICONS, DEFAULT_TYPES, HISTORY_PAGE, TIPOS_CONCIERTO } from './config.js';
 import { escHtml, safeUrl, parseDate, getAttendees, today, normalizeName, namesOf, extractYtId, ytThumb, formatShortRange, mapsUrl, entradasDeTexto, personasEn, estaCompleto, hayHueco, acompanantes, plazoVencido, puestoEnEspera } from './utils.js';
-import { getEvents, getBares, getUser, hasMe, isAdmin } from './store.js';
+import { getEvents, getBares, getUser, hasMe, isAdmin, isComite } from './store.js';
 import { historyState } from './api.js';
 import { esNuevo, recientes, marcarVisto, sinVer } from './novedades.js';
 import { vacioHTML } from './mascota.js';
@@ -51,7 +51,7 @@ export function renderFilterChips() {
 }
 
 export function fillTypeSelect(current) {
-  const types = allTypes();
+  const types = allTypes().filter(ty => ty !== 'Eventos Darkcelona' || isComite() || current === ty);   // solo el comité los crea
   if (current && !types.includes(current)) types.push(current);
   $('f-tipo').innerHTML = types.map(ty => `<option value="${escHtml(ty)}">${escHtml(t(ty))}</option>`).join('');
 }
@@ -157,8 +157,16 @@ export function eventCard(ev, d, todayStr) {
     ? `<div class="espera-lista"><div class="espera-titulo">⏳ ${t('Lista de espera ({n})', { n: nEspera })}</div>${getAttendees(ev.espera).map((a, i) =>
       `<span class="attendee-chip espera${myNames.includes(normalizeName(a)) ? ' omar' : ''}">${i + 1}. ${escHtml(a)}</span>`).join('')}</div>` : '';
 
+  const puedeTocar = ev.tipo !== 'Eventos Darkcelona' || isComite();   // los Eventos Darkcelona solo los cambia el comité
+  // Los Eventos Darkcelona que están por venir se pintan como un cartel de concierto, distintos del resto
+  const cartel = upcoming && ev.tipo === 'Eventos Darkcelona';
+  const faltan = cartel ? Math.round((d - parseDate(todayStr)) / 86400000) : 0;
+  const cartelCab = cartel ? `<div class="dc-cartel-cab"><img src="img/logo.png" alt="Darkcelona" width="480" height="150"><div class="dc-cartel-presenta">${t('presenta')}</div></div>` : '';
+  const cartelFecha = cartel ? `<div class="dc-cartel-fecha"><strong>${d.getDate()} ${MONTHS_ES[d.getMonth()]}</strong><span>${DAYS_ES[d.getDay()]}${ev.fechaFin ? ' · ' + escHtml(formatShortRange(ev.fecha, ev.fechaFin)) : ''}${faltan > 0 ? ' · ' + tp(faltan, 'falta {n} día', 'faltan {n} días') : ''}</span></div>` : '';
+
   return `
-  <article class="event-card${mine ? ' omar-event' : ''}${nuevo ? ' is-new' : ''}${enEspera ? ' en-espera' : ''}" data-id="${id}">
+  <article class="event-card${mine ? ' omar-event' : ''}${nuevo ? ' is-new' : ''}${enEspera ? ' en-espera' : ''}${cartel ? ' dc-cartel' : ''}${cartel && !imgSrc ? ' sin-imagen' : ''}" data-id="${id}">
+    ${cartelCab}
     <div class="event-card-inner">
       ${imgHtml}
       <div class="event-content-col">
@@ -166,13 +174,14 @@ export function eventCard(ev, d, todayStr) {
           <div class="event-main">
             <div><span class="event-type-badge ${typeClass(ev.tipo)}">${escHtml(t(ev.tipo || 'Otros'))}</span>${badges}</div>
             <div class="event-title">${escHtml(ev.evento)}</div>
+            ${cartelFecha}
             ${lugar('📍', ev.sitio)}
             ${ev.previa ? `<div class="event-venue event-previa">🍺 ${t('Previa')}: ${escHtml(ev.previa)}</div>` : ''}
           </div>
           <div class="event-actions">
             ${upcoming && !mine && !enEspera ? `<button class="btn-sm btn-flag${ev.interes ? ' on' : ''}" data-action="flag" data-id="${id}" title="${ev.interes ? t('Quitar la bandera') : t('Me interesa (no sé si ir)')}" aria-label="${t('Bandera: me interesa')}" aria-pressed="${ev.interes ? 'true' : 'false'}">${ev.interes ? '🚩' : '⚑'}</button>` : ''}
-            <button class="btn-sm" data-action="edit" data-id="${id}" aria-label="${t('Editar evento')}">✏️</button>
-            ${isAdmin() || ev.mio ? `<button class="btn-sm del" data-action="delete" data-id="${id}" aria-label="${t('Eliminar evento')}">🗑️</button>` : ''}
+            ${puedeTocar ? `<button class="btn-sm" data-action="edit" data-id="${id}" aria-label="${t('Editar evento')}">✏️</button>` : ''}
+            ${puedeTocar && (isAdmin() || ev.mio) ? `<button class="btn-sm del" data-action="delete" data-id="${id}" aria-label="${t('Eliminar evento')}">🗑️</button>` : ''}
           </div>
         </div>
         ${mediaBtns}

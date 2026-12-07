@@ -1,7 +1,7 @@
-import { APP_VERSION, SYNC_MIN_INTERVAL_MS, KEYS } from './config.js';
+import { APP_VERSION, SYNC_MIN_INTERVAL_MS } from './config.js';
 import { escHtml, safeUrl, parseDate, uid, today, extractYtId, ytThumb, addAttendee, removeAttendee, extraerCodigo, hayHueco, plazoVencido, acompanantes, setAcompanantes, aplicarUnirse, aplicarSalir, puestoEnEspera } from './utils.js';
 import {
-  getEvents, setEvents, getUser, isAdmin, hasMe, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
+  getEvents, setEvents, getUser, isAdmin, isComite, hasMe, getCode, setCode, getApiUrl, setDevApiUrl, EN_LOCAL, clearSession, lsGet, lsSet,
 } from './store.js';
 import { filters, renderEvents, renderBares, renderHistorial, toggleAttendees, fillTypeSelect, renderNovedades, renderNovedadesAviso } from './render.js';
 import { asegurarVisto, entrarNovedades, salirNovedades } from './novedades.js';
@@ -13,6 +13,7 @@ import { renderGrupos } from './grupos.js';
 import { initListas, abrirLista, cerrarLista, guardarLista, borrarLista } from './listas.js';
 import { loadAdmin, adminAction, adminCreate, setLogFilter } from './admin.js';
 import { initComite, loadComite, refrescarComite, resetComite, comiteAction, cerrarFormulario as cerrarComite } from './comite.js';
+import { initPropuestas, abrirPropuestas, cerrarPropuestas, enviarPropuesta } from './propuestas.js';
 import {
   AuthError, isConfigured, isLoggedIn, syncNow, loadHistoryPage, loadMyHistory, pendingCount,
   queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent, subirImagen, comiteCall,
@@ -53,6 +54,39 @@ function applyUserUI() {
   if (user) $('user-chip').textContent = '👤 ' + user.nombre;
   $('admin-chip').hidden = !isAdmin();
   actualizarFab();
+  avisoPropuestas();
+}
+
+/** Eventos Darkcelona: al comité, aviso bien visible mientras haya propuestas sin resolver; el resto propone desde su perfil. */
+function avisoPropuestas() {
+  const n = isComite() ? getUser().propuestas || 0 : 0;
+  $('propuestas-banner').hidden = !n;
+  if (n) $('propuestas-texto').textContent = tp(n, '🔔 Hay {n} propuesta de Evento Darkcelona', '🔔 Hay {n} propuestas de Evento Darkcelona');
+  if (n) $('user-chip').insertAdjacentHTML('beforeend', `<span class="chip-badge">${n}</span>`);
+}
+
+/** El comité acepta una propuesta: se abre el plan nuevo ya relleno; se da por aceptada al guardarlo. */
+let propuestaEnCurso = null;
+function crearDesdePropuesta(p) {
+  selectTab('quedadas');
+  openModal();
+  propuestaEnCurso = p.id;
+  $('f-tipo').value = 'Eventos Darkcelona';
+  $('f-evento').value = p.idea;
+  $('f-sitio').value = p.sitio;
+  $('f-propone').value = p.nombre;
+  $('f-asistentes').value = '';
+  $('f-fecha').value = '';
+  showToast(p.cuando ? `Pon la fecha. Proponía: ${p.cuando}` : 'Pon la fecha y revisa los datos');
+}
+
+async function darPorAceptada(id) {
+  try {
+    await comiteCall('propuesta.resolver', { id, aceptada: true });
+    runSync(false);
+  } catch (err) {
+    showToast('❌ El plan se ha creado, pero la propuesta sigue pendiente: ' + err.message, 'error');
+  }
 }
 
 function logout(msg) {
@@ -88,7 +122,7 @@ function selectTab(name) {
   if (name === 'cumples') renderCumples();
   if (name === 'grupos') renderGrupos();
   if (name === 'historial') { renderHistorial(); ensureHistory(); }
-  if (name === 'perfil') { renderProfile(false); ensureMyHistory(); ensureComite(); }
+  if (name === 'perfil') { renderProfile(false); ensureMyHistory(); }
   if (name === 'admin') loadAdmin();
   if (name === 'comite') loadComite();
 }
@@ -104,16 +138,6 @@ async function ensureHistory() {
 async function ensureMyHistory() {
   if (!isLoggedIn()) return;
   try { await loadMyHistory(); } catch (err) { if (err instanceof AuthError) return handleAuthLost(); }
-  if (currentTab === 'perfil') renderProfile(true);
-}
-
-/** ¿Soy del comité de Eventos Darkcelona? Se pregunta al abrir el perfil y se recuerda para la próxima vez. */
-async function ensureComite() {
-  if (!isLoggedIn()) return;
-  let soy;
-  try { soy = (await comiteCall('soy')).comite ? '1' : ''; } catch { return; }   // sin red: se queda lo último que se supo
-  if (soy === (lsGet(KEYS.comite) || '') || !getUser()) return;
-  lsSet(KEYS.comite, soy);
   if (currentTab === 'perfil') renderProfile(true);
 }
 
@@ -318,6 +342,7 @@ function previewImg(url, ya = false) {
 
 function openModal(id) {
   editingId = id || null;
+  propuestaEnCurso = null;
   const user = getUser();
   const ev = id ? getEvents().find(e => e.id === id) : null;
   $('modal-title-text').textContent = ev ? t('✏️ Editar Evento') : t('🎸 Nueva Quedada');
@@ -420,9 +445,11 @@ function saveEvent() {
   if (previous && !Object.keys(diffEvent(previous, { ...previous, ...data })).length) { closeModal(); return; }   // sin cambios
   const saved = previous ? { ...previous, ...data } : { id: uid(), ...data, mio: true };   // lo que creo yo lo puedo borrar
   if (!previous && isAdmin() && $('f-sin-aviso').checked) saved.sinAviso = true;
+  const propuesta = !previous && propuestaEnCurso;
   if (previous) events[idx] = saved; else events.push(saved);
   setEvents(events);
   queueUpsert(saved, previous);
+  if (propuesta) darPorAceptada(propuesta);
   showToast(previous ? t('✅ Evento actualizado') : t('🤘 Evento añadido'));
   closeModal();
   renderAll();
@@ -431,7 +458,7 @@ function saveEvent() {
 
 function deleteEvent(id) {
   const ev = getEvents().find(e => e.id === id);
-  if (!ev || !(isAdmin() || ev.mio)) return;
+  if (!ev || !(isAdmin() || ev.mio) || (ev.tipo === 'Eventos Darkcelona' && !isComite())) return;
   if (!confirm(t('¿Eliminar este evento? Desaparecerá para todo el grupo (queda anotado en el registro y un admin puede deshacerlo).'))) return;
   queueDelete(ev);
   setEvents(getEvents().filter(e => e.id !== id));
@@ -534,6 +561,9 @@ const actions = {
   'goto-profile': () => selectTab('perfil'),
   'goto-admin': () => selectTab('admin'),
   'goto-comite': () => { selectTab('comite'); window.scrollTo({ top: 0 }); },
+  'proponer': () => abrirPropuestas(),
+  'prop-cerrar': () => cerrarPropuestas(),
+  'prop-enviar': () => enviarPropuesta(),
   'goto-novedades': () => selectTab('novedades'),
   'goto-quedadas': () => { selectTab('quedadas'); window.scrollTo({ top: 0, behavior: 'smooth' }); },
   'calendar': el => abrirCalendario(el.dataset.id),
@@ -578,9 +608,10 @@ document.addEventListener('input', e => {
 $('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 $('cal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarCalendario(); });
 $('visor-imagen').addEventListener('click', cerrarVisor);       // tocar en cualquier sitio la cierra
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('visor-imagen').hidden) return cerrarVisor(); cerrarComite(); $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('visor-imagen').hidden) return cerrarVisor(); cerrarComite(); cerrarPropuestas(); $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
 initListas(renderAll);
-initComite({ alPerderAcceso: handleAuthLost, verImagen: abrirVisor });
+initComite({ alPerderAcceso: handleAuthLost, verImagen: abrirVisor, alAceptar: crearDesdePropuesta, alResolver: () => runSync(false) });
+initPropuestas({ alPerderAcceso: handleAuthLost });
 $('lista-form').addEventListener('submit', e => { e.preventDefault(); guardarLista(); });
 $('event-form').addEventListener('submit', e => { e.preventDefault(); saveEvent(); });
 $('access-form').addEventListener('submit', e => {
