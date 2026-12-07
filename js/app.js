@@ -12,7 +12,7 @@ import { renderCumples, renderCumpleBanner, ocultarAvisoHoy } from './cumples.js
 import { renderGrupos } from './grupos.js';
 import { initListas, abrirLista, cerrarLista, guardarLista, borrarLista } from './listas.js';
 import { loadAdmin, adminAction, adminCreate, setLogFilter } from './admin.js';
-import { initComite, loadComite, resetComite, comiteAction, cerrarFormulario as cerrarComite } from './comite.js';
+import { initComite, loadComite, refrescarComite, resetComite, comiteAction, cerrarFormulario as cerrarComite } from './comite.js';
 import {
   AuthError, isConfigured, isLoggedIn, syncNow, loadHistoryPage, loadMyHistory, pendingCount,
   queueUpsert, queueDelete, queueJoin, queueLeave, queuePlus, queueFlag, diffEvent, subirImagen, comiteCall,
@@ -608,6 +608,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !isLoggedIn()) return;
   renderEvents();
   renderCumpleBanner();                          // por si ha cambiado el día desde la última vez
+  if (currentTab === 'comite') refrescarComite(); // por si alguien se ha apuntado a un evento mientras tanto
   if (Date.now() - lastSyncAt > SYNC_MIN_INTERVAL_MS) runSync(false);   // trae lo que hayan cambiado otras personas
 });
 window.addEventListener('online', () => { if (isLoggedIn() && pendingCount()) runSync(false); });

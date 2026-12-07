@@ -949,6 +949,8 @@
   .dc-titulo { font-size: 22px; font-weight: 700; overflow-wrap: anywhere; }
   .dc-nota { color: #999; font-size: 14px; margin: 4px 0; overflow-wrap: anywhere; }
   .dc-aviso { margin: 8px 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #a0522d; background: rgba(230,126,34,.12); font-weight: 600; }
+  .dc-lideres { margin: 10px 0 0; }
+  .dc-lideres .btn-sm { flex-shrink: 0; white-space: nowrap; }
   .dc-pestanas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
   .filter-chip-dc { padding: 9px 4px; border-radius: 8px; cursor: pointer; border: 1px solid var(--border); background: var(--bg3); color: var(--muted); font: 700 14px 'Rajdhani', sans-serif; }
   .filter-chip-dc.active { border-color: var(--red); color: var(--text); background: rgba(204,26,26,.18); }

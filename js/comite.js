@@ -1,4 +1,4 @@
-// Sección del comité de "Eventos Darkcelona": resumen, cobros, gastos y tareas de cada evento.
+// Sección del comité de "Eventos Darkcelona": líderes, resumen, cobros, gastos y tareas de cada evento.
 // Solo en español (como el panel de Admin). Necesita conexión: el dinero no se guarda "para enviar luego".
 import { escHtml, safeUrl, parseDate, today } from './utils.js';
 import { MONTHS_ES } from './config.js';
@@ -8,6 +8,7 @@ import { reducirImagen, aBase64 } from './imagen.js';
 import { cuentas, euros, cent } from './comite-calc.js';
 
 const state = { datos: null, abierto: null, pestana: 'resumen', error: '', cargando: false, historial: null, form: null, ocupado: false };
+let escrituras = 0;     // para descartar un refresco que llegue después de haber guardado algo
 let alPerderAcceso = () => {};
 let verImagen = () => {};
 
@@ -50,6 +51,21 @@ export async function loadComite() {
   render();
 }
 
+/** Al volver a la app: trae quién se ha apuntado mientras tanto, sin "Cargando…" y sin borrar un precio a medio escribir. */
+export async function refrescarComite() {
+  if (!state.datos || state.cargando || state.ocupado) return;
+  const antes = escrituras;
+  let datos;
+  try { datos = await llamar('estado'); } catch { return; }       // sin red: se queda lo que había
+  if (!state.datos || state.ocupado || antes !== escrituras) return;
+  state.datos = datos;
+  state.error = '';
+  const campo = $('dc-precio');
+  const escrito = campo && campo.value !== campo.defaultValue ? campo.value : null;
+  render();
+  if (escrito !== null && $('dc-precio')) $('dc-precio').value = escrito;
+}
+
 // ── Pintar ──────────────────────────────────────────────
 const idDe = ev => ev.dcId || ev.eventoId;
 const actual = () => state.datos?.eventos.find(e => idDe(e) === state.abierto || e.eventoId === state.abierto);
@@ -62,12 +78,28 @@ const barra = p => `<div class="dc-barra" role="progressbar" aria-valuenow="${Ma
 const vacio = texto => `<div class="empty-state small"><div class="empty-text">${texto}</div></div>`;
 const cifra = (valor, texto, clase = '') => `<div class="stat-card"><div class="stat-num ${clase}">${valor}</div><div class="stat-label">${texto}</div></div>`;
 
+const lideres = ev => ev.lideres || [];
+const nombresLideres = ev => lideres(ev).map(l => escHtml(l.nombre)).join(', ');
+const soyLider = ev => lideres(ev).some(l => l.id === state.datos.yo);
+
+function cajaLideres(ev) {
+  const soy = soyLider(ev);
+  return `
+    <div class="dc-persona dc-lideres">
+      <div class="dc-fila">
+        <div class="dc-main">⭐ ${lideres(ev).length > 1 ? 'Líderes' : 'Líder'}: ${nombresLideres(ev) || '<span class="dc-nota">nadie todavía</span>'}</div>
+        <button class="btn-sm" data-action="dc-lider">${soy ? 'Quitarme' : '⭐ Apuntarme'}</button>
+      </div>
+    </div>`;
+}
+
 function tarjeta(ev) {
   const c = cuentas(ev, state.datos.personas);
   return `
   <button type="button" class="dc-evento" data-action="dc-abrir" data-id="${escHtml(idDe(ev))}">
     <span class="dc-evento-fecha">${escHtml(fechaTxt(ev.fecha))}</span>
     <span class="dc-evento-titulo">${escHtml(titulo(ev))}</span>
+    <span class="dc-evento-datos">⭐ ${nombresLideres(ev) || 'sin líder'}</span>
     <span class="dc-evento-datos">👥 ${c.cuotas}${c.precio === null ? ' · precio sin poner' : ` · ${euros(c.precio)} · cobrado ${euros(c.recaudado)} de ${euros(c.esperado)}`}${c.devolver ? ` · <em>devolver ${euros(c.devolver)}</em>` : ''}</span>
     ${c.precio === null ? '' : barra(c.progreso)}
   </button>`;
@@ -204,6 +236,7 @@ export function render() {
     <button type="button" class="btn-secondary dc-volver" data-action="dc-volver">← Todos los eventos</button>
     <div class="dc-titulo">${escHtml(titulo(ev))}</div>
     <div class="dc-nota">${escHtml(fechaTxt(ev.fecha))}${ev.borrado ? ' · borrado de la agenda' : ''}</div>
+    ${cajaLideres(ev)}
     <div class="dc-pestanas" role="tablist">${pestanas.map(([k, n]) => `<button type="button" role="tab" class="filter-chip-dc${state.pestana === k ? ' active' : ''}" aria-selected="${state.pestana === k}" data-action="dc-pestana" data-p="${k}">${n}</button>`).join('')}</div>
     ${vista(ev, c)}`;
 }
@@ -302,6 +335,7 @@ async function enviar(cmd, extra, mensaje) {
   const eventoId = actual()?.eventoId;
   try {
     state.datos = await llamar(cmd, extra);
+    escrituras++;
     const ev = state.datos.eventos.find(e => idDe(e) === state.abierto || (eventoId && e.eventoId === eventoId));
     if (ev) state.abierto = idDe(ev);       // la primera vez que se apunta algo, el evento estrena ficha
     state.historial = null;
@@ -387,6 +421,7 @@ export async function comiteAction(action, el) {
   }
   if (!ev) return;
   switch (action) {
+    case 'dc-lider': return enviar('lider.poner', { ref: refActual(), lider: !soyLider(ev) }, soyLider(ev) ? 'Ya no eres líder' : '⭐ Eres líder del evento');
     case 'dc-precio': return enviar('precio.guardar', { ref: refActual(), precio: $('dc-precio').value }, '✓ Precio guardado');
     case 'dc-historial':
       try { state.historial = (await llamar('historial', { ref: refActual() })).historial; render(); } catch (err) { showToast('❌ ' + err.message, 'error'); }
