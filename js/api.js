@@ -205,8 +205,8 @@ export async function loadMyHistory() {
   setMyHistory(assignIds(json.items || (json.data && json.data.historico) || []));   // el perfil vuelve a filtrar por nombre, así que también vale con un script antiguo
 }
 
-/** Sube una imagen ya reducida (JPEG) y devuelve su dirección pública. */
-export async function subirImagen(blob) {
+/** Sube una imagen ya reducida (JPEG), con su miniatura si la hay, y devuelve su dirección pública. */
+export async function subirImagen(blob, mini = null) {
   const destino = getApiUrl().replace(/\/api\/?$/, '/imagenes');
   if (destino === getApiUrl()) throw new Error(t('No se pudo subir la imagen'));     // servidor simulado de desarrollo: no hay almacenamiento
   const ctrl = new AbortController();
@@ -215,7 +215,7 @@ export async function subirImagen(blob) {
     const resp = await fetch(destino, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ code: getCode(), mime: blob.type || 'image/jpeg', datos: await aBase64(blob) }),
+      body: JSON.stringify({ code: getCode(), mime: blob.type || 'image/jpeg', datos: await aBase64(blob), ...(mini ? { mini: await aBase64(mini) } : {}) }),
       signal: ctrl.signal,
       cache: 'no-store',
     });

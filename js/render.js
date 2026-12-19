@@ -4,6 +4,7 @@ import { getEvents, getBares, getUser, hasMe, isAdmin, isComite } from './store.
 import { historyState } from './api.js';
 import { esNuevo, recientes, marcarVisto, sinVer } from './novedades.js';
 import { vacioHTML } from './mascota.js';
+import { miniaturaDe } from './imagen.js';
 import { t, tp, localeNumeros } from './i18n.js';
 
 const $ = id => document.getElementById(id);
@@ -111,8 +112,12 @@ export function eventCard(ev, d, todayStr) {
       ${ev.fechaFin ? `<div class="event-range">${escHtml(formatShortRange(ev.fecha, ev.fechaFin))}</div>` : ''}
     </div>`;
   const imgSrc = safeUrl(ev.imagen) || ytThumb(extractYtId(ev.youtube || ''));
+  // En la tarjeta va la miniatura (pesa ~5 veces menos); la imagen completa solo se descarga al abrirla en grande.
+  // El cartel de los Eventos Darkcelona la enseña a todo el ancho: ahí va la completa.
+  const cartelImg = upcoming && ev.tipo === 'Eventos Darkcelona';
+  const imgCard = cartelImg ? imgSrc : miniaturaDe(imgSrc);
   const imgHtml = imgSrc
-    ? `<div class="event-img-col ampliable" data-action="imagen-ver" data-src="${escHtml(imgSrc)}" data-titulo="${escHtml(String(ev.evento).split(String.fromCharCode(10))[0])}" title="${t('Ver imagen completa')}"><img class="event-img" src="${escHtml(imgSrc)}" alt="${escHtml(ev.evento)}" loading="lazy" referrerpolicy="no-referrer"><div class="event-img-placeholder" hidden><span>${icon}</span></div>${dateHtml}</div>`
+    ? `<div class="event-img-col ampliable" data-action="imagen-ver" data-src="${escHtml(imgSrc)}" data-titulo="${escHtml(String(ev.evento).split(String.fromCharCode(10))[0])}" title="${t('Ver imagen completa')}"><img class="event-img" src="${escHtml(imgCard)}"${imgCard !== imgSrc ? ` data-completa="${escHtml(imgSrc)}"` : ''} alt="${escHtml(ev.evento)}" loading="lazy" referrerpolicy="no-referrer"><div class="event-img-placeholder" hidden><span>${icon}</span></div>${dateHtml}</div>`
     : `<div class="event-img-col"><div class="event-img-placeholder"><span>${icon}</span></div>${dateHtml}</div>`;
 
   const yt = safeUrl(ev.youtube);

@@ -20,7 +20,7 @@ import {
 } from './api.js';
 import { $, showToast } from './ui.js';
 import { celebrar, mascotaHTML } from './mascota.js';
-import { reducirImagen } from './imagen.js';
+import { reducirConMiniatura } from './imagen.js';
 import { getAttendees } from './utils.js';
 import { t, tp, traducirDom, iniciarSelectores } from './i18n.js';
 
@@ -311,7 +311,8 @@ async function subirImagenElegida(archivo) {
   const local = URL.createObjectURL(archivo);
   previewImg(local, true);                                    // se ve al momento, mientras sube
   try {
-    const url = await subirImagen(await reducirImagen(archivo));
+    const { imagen, mini } = await reducirConMiniatura(archivo);
+    const url = await subirImagen(imagen, mini);
     $('f-imagen').value = url;
     previewImg(url, true);
     refrescarImagen(t('Imagen subida ✓'));
@@ -608,6 +609,11 @@ document.addEventListener('input', e => {
 $('modal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
 $('cal-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) cerrarCalendario(); });
 $('visor-imagen').addEventListener('click', cerrarVisor);       // tocar en cualquier sitio la cierra
+// Si una miniatura no existe (o falla), la tarjeta usa la imagen completa. Los errores de <img> no suben: se escuchan en captura.
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img instanceof HTMLImageElement && img.dataset.completa) { const src = img.dataset.completa; delete img.dataset.completa; img.src = src; }
+}, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('visor-imagen').hidden) return cerrarVisor(); cerrarComite(); cerrarPropuestas(); $('espera-overlay').classList.remove('open'); cerrarVisor(); closeModal(); cerrarCalendario(); } });
 initListas(renderAll);
 initComite({ alPerderAcceso: handleAuthLost, verImagen: abrirVisor, alAceptar: crearDesdePropuesta, alResolver: () => runSync(false) });

@@ -1,6 +1,6 @@
 // Cambia VERSION cuando modifiques la lista PRECACHE; los archivos propios se refrescan solos
 // (stale-while-revalidate) y la navegación es network-first, así que no quedan versiones viejas atascadas.
-const VERSION = 'p20261207155420';
+const VERSION = 'p20261219102150';
 const CACHE = `darkcelona-${VERSION}`;
 
 const PRECACHE = [
@@ -38,8 +38,8 @@ const PRECACHE = [
   './icons/icon-512.png',
 ];
 
-// Recursos de terceros que sí se guardan para uso sin conexión. Todo lo demás
-// (el documento Excel, imágenes de carteles...) pasa directo a la red.
+// Recursos de terceros que sí se guardan para uso sin conexión. Las imágenes de los planes van aparte
+// (ver imagenAlmacen); todo lo demás pasa directo a la red.
 const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 const CDN_PRECACHE = [
   'https://fonts.googleapis.com/css2?family=Metal+Mania&family=Rajdhani:wght@300;400;500;600;700&display=swap',
@@ -75,6 +75,28 @@ async function staleWhileRevalidate(request) {
   return cached || (await network) || Response.error();
 }
 
+// Imágenes de los planes en nuestro almacén de Supabase: cada dirección es única y su contenido no cambia nunca,
+// así que se guardan aquí y no se vuelven a descargar (iOS vacía a menudo la caché normal del navegador, y cada
+// descarga cuenta para el límite de tráfico de Supabase). Caché aparte, que no se borra al cambiar de versión.
+const CACHE_IMG = 'imagenes-planes';
+const MAX_IMG = 400;
+const esImagenAlmacen = url => url.hostname.endsWith('.supabase.co') && url.pathname.startsWith('/storage/v1/object/public/imagenes/');
+
+async function imagenAlmacen(request) {
+  const cache = await caches.open(CACHE_IMG);
+  const guardada = await cache.match(request.url);
+  if (guardada) return guardada;
+  let res;
+  // Se pide con CORS (el almacén lo permite) para que la respuesta no sea opaca: las opacas ocupan muchísimo en la cuota
+  try { res = await fetch(request.url, { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch { return fetch(request); }
+  if (res.ok) {
+    await cache.put(request.url, res.clone());
+    const claves = await cache.keys();
+    if (claves.length > MAX_IMG) await Promise.all(claves.slice(0, claves.length - MAX_IMG).map(k => cache.delete(k)));   // las más antiguas
+  }
+  return res;
+}
+
 async function networkFirstPage(request) {
   const cache = await caches.open(CACHE);
   try {
@@ -97,7 +119,9 @@ self.addEventListener('fetch', event => {
   // El manifiesto y los iconos van siempre a la red: si no, el navegador instala con una copia vieja del icono.
   if (url.origin === self.location.origin && (url.pathname.endsWith('/manifest.json') || url.pathname.includes('/icons/'))) return;
 
-  if (request.mode === 'navigate' && url.origin === self.location.origin) {
+  if (esImagenAlmacen(url)) {
+    event.respondWith(imagenAlmacen(request));
+  } else if (request.mode === 'navigate' && url.origin === self.location.origin) {
     event.respondWith(networkFirstPage(request));
   } else if (url.origin === self.location.origin || CDN_HOSTS.includes(url.hostname)) {
     event.respondWith(staleWhileRevalidate(request));
